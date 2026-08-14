@@ -1,0 +1,379 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { fhirGet, loadSession, SmartSession } from "@/lib/smart";
+
+interface PatientInfo {
+  id: string;
+  name: string;
+  birthDate?: string;
+  gender?: string;
+}
+
+interface PasResult {
+  preAuthId: string;
+  status: string;
+  reason: string;
+  disposition: string;
+}
+
+const MOCK_PATIENT: PatientInfo = {
+  id: "demo-patient-001",
+  name: "Jordan Alvarez (demo — no SMART session)",
+  birthDate: "1985-03-12",
+  gender: "unspecified",
+};
+
+function humanNameFrom(resource: { name?: { text?: string; given?: string[]; family?: string }[] }) {
+  const n = resource?.name?.[0];
+  if (!n) return "Unknown Patient";
+  if (n.text) return n.text;
+  return [...(n.given || []), n.family].filter(Boolean).join(" ");
+}
+
+export default function DashboardPage() {
+  const [session, setSession] = useState<SmartSession | null>(null);
+  const [patient, setPatient] = useState<PatientInfo | null>(null);
+  const [loadingPatient, setLoadingPatient] = useState(true);
+  const [patientError, setPatientError] = useState<string | null>(null);
+
+  const [crdChecked, setCrdChecked] = useState(false);
+  const [crdCard, setCrdCard] = useState<string | null>(null);
+
+  const [form, setForm] = useState({
+    itemRequested: "Adalimumab (specialty biologic)",
+    ndcOrCpt: "J0135",
+    diagnosisCode: "M06.9",
+    diagnosisText: "Rheumatoid arthritis, unspecified",
+    quantity: "2",
+    priorTherapyDocumented: "yes",
+    stepTherapyTriedAndFailed: "yes",
+    clinicalRationale:
+      "Patient failed 12-week trial of methotrexate with inadequate response; biologic therapy clinically indicated per plan step-therapy policy.",
+  });
+
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<PasResult | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const [history, setHistory] = useState<
+    { id: string; status: string; patientName: string; itemRequested: string; createdAt: string }[]
+  >([]);
+
+  useEffect(() => {
+    const s = loadSession();
+    setSession(s);
+
+    async function loadPatient() {
+      if (!s || !s.patient) {
+        setPatient(MOCK_PATIENT);
+        setLoadingPatient(false);
+        return;
+      }
+      try {
+        const resource = await fhirGet(s.iss, s.accessToken, `Patient/${s.patient}`);
+        setPatient({
+          id: s.patient,
+          name: humanNameFrom(resource),
+          birthDate: resource.birthDate,
+          gender: resource.gender,
+        });
+      } catch (err) {
+        setPatientError(err instanceof Error ? err.message : String(err));
+        setPatient(MOCK_PATIENT);
+      } finally {
+        setLoadingPatient(false);
+      }
+    }
+    loadPatient();
+    refreshHistory();
+  }, []);
+
+  async function refreshHistory() {
+    try {
+      const res = await fetch("/api/pas/list");
+      const data = await res.json();
+      setHistory(data.records || []);
+    } catch {
+      // non-fatal for the demo
+    }
+  }
+
+  async function runCrdCheck() {
+    setCrdChecked(true);
+    try {
+      const res = await fetch("/api/cds-services/order-select", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ context: { patientId: patient?.id } }),
+      });
+      const data = await res.json();
+      setCrdCard(data?.cards?.[0]?.summary || "No prior authorization required.");
+    } catch {
+      setCrdCard("Coverage Requirements Discovery service unavailable — proceeding assuming PA is required.");
+    }
+  }
+
+  async function submitPriorAuth() {
+    setSubmitting(true);
+    setSubmitError(null);
+    setResult(null);
+    try {
+      const res = await fetch("/api/fhir/Claim/$submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          patientId: patient?.id,
+          patientName: patient?.name,
+          practitionerName: "Dr. Priya Nair, MD",
+          insurerName: "Demo Health Plan",
+          itemRequested: form.itemRequested,
+          ndcOrCpt: form.ndcOrCpt,
+          diagnosisCode: form.diagnosisCode,
+          diagnosisText: form.diagnosisText,
+          quantity: form.quantity,
+          dtrAnswers: {
+            prior_therapy_documented: form.priorTherapyDocumented,
+            step_therapy_tried_and_failed: form.stepTherapyTriedAndFailed,
+            clinical_rationale: form.clinicalRationale,
+          },
+        }),
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.error || `Request failed with status ${res.status}`);
+      }
+      const data = await res.json();
+      setResult(data);
+      refreshHistory();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function refreshStatus() {
+    if (!result?.preAuthId) return;
+    const res = await fetch(`/api/fhir/Claim/${result.preAuthId}`);
+    const data = await res.json();
+    setResult(data);
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-10">
+      <div className="max-w-5xl mx-auto space-y-8">
+        <header className="space-y-1">
+          <p className="text-sm uppercase tracking-wide text-emerald-400 font-semibold">
+            Agadia Hub Services — Prototype
+          </p>
+          <h1 className="text-2xl md:text-3xl font-bold">Provider Prior Authorization Workspace</h1>
+          <p className="text-slate-400 text-sm max-w-2xl">
+            SMART on FHIR app for real-time specialty drug prior authorization, aligned with the
+            CMS-0057-F Prior Authorization API (Da Vinci PAS) and Coverage Requirements Discovery (CRD).
+          </p>
+        </header>
+
+        <section className="grid md:grid-cols-3 gap-4">
+          <div className="md:col-span-1 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+            <h2 className="font-semibold text-slate-200">Patient Context</h2>
+            {loadingPatient ? (
+              <p className="text-slate-400 text-sm">Loading patient…</p>
+            ) : (
+              <div className="text-sm space-y-1 text-slate-300">
+                <p><span className="text-slate-500">Name:</span> {patient?.name}</p>
+                <p><span className="text-slate-500">DOB:</span> {patient?.birthDate || "—"}</p>
+                <p><span className="text-slate-500">Gender:</span> {patient?.gender || "—"}</p>
+                <p><span className="text-slate-500">Patient ID:</span> {patient?.id}</p>
+              </div>
+            )}
+            {patientError && (
+              <p className="text-xs text-amber-400">
+                Live SMART fetch unavailable ({patientError}) — showing demo patient instead.
+              </p>
+            )}
+            {!session?.accessToken && (
+              <a
+                href="/launch"
+                className="inline-block text-xs mt-2 text-emerald-400 underline underline-offset-2"
+              >
+                Launch via SMART sandbox instead →
+              </a>
+            )}
+          </div>
+
+          <div className="md:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+            <h2 className="font-semibold text-slate-200">1. Coverage Requirements Discovery (CRD)</h2>
+            <p className="text-sm text-slate-400">
+              Simulates the CDS Hooks call an EHR fires at order time to check whether this order needs a PA.
+            </p>
+            <button
+              onClick={runCrdCheck}
+              className="bg-slate-800 hover:bg-slate-700 transition rounded-lg px-4 py-2 text-sm font-medium"
+            >
+              Run CRD Check
+            </button>
+            {crdChecked && (
+              <div className="bg-amber-950 border border-amber-800 text-amber-200 text-sm rounded-lg p-3 mt-2">
+                {crdCard}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <h2 className="font-semibold text-slate-200">2. Documentation Templates &amp; Rules (DTR)</h2>
+          <p className="text-sm text-slate-400">
+            Auto-populated PA questionnaire — in production this pulls answers from the chart via FHIR;
+            here they&rsquo;re editable for the demo.
+          </p>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            <label className="text-sm space-y-1">
+              <span className="text-slate-400">Item / drug requested</span>
+              <input
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                value={form.itemRequested}
+                onChange={(e) => setForm({ ...form, itemRequested: e.target.value })}
+              />
+            </label>
+            <label className="text-sm space-y-1">
+              <span className="text-slate-400">NDC / CPT / HCPCS code</span>
+              <input
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                value={form.ndcOrCpt}
+                onChange={(e) => setForm({ ...form, ndcOrCpt: e.target.value })}
+              />
+            </label>
+            <label className="text-sm space-y-1">
+              <span className="text-slate-400">Diagnosis code (ICD-10)</span>
+              <input
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                value={form.diagnosisCode}
+                onChange={(e) => setForm({ ...form, diagnosisCode: e.target.value })}
+              />
+            </label>
+            <label className="text-sm space-y-1">
+              <span className="text-slate-400">Diagnosis description</span>
+              <input
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                value={form.diagnosisText}
+                onChange={(e) => setForm({ ...form, diagnosisText: e.target.value })}
+              />
+            </label>
+            <label className="text-sm space-y-1">
+              <span className="text-slate-400">Quantity</span>
+              <input
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                value={form.quantity}
+                onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+              />
+            </label>
+            <label className="text-sm space-y-1">
+              <span className="text-slate-400">Step therapy tried &amp; failed?</span>
+              <select
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                value={form.stepTherapyTriedAndFailed}
+                onChange={(e) => setForm({ ...form, stepTherapyTriedAndFailed: e.target.value })}
+              >
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+              </select>
+            </label>
+            <label className="text-sm space-y-1">
+              <span className="text-slate-400">Prior therapy documented in chart?</span>
+              <select
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                value={form.priorTherapyDocumented}
+                onChange={(e) => setForm({ ...form, priorTherapyDocumented: e.target.value })}
+              >
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+              </select>
+            </label>
+          </div>
+
+          <label className="text-sm space-y-1 block">
+            <span className="text-slate-400">Clinical rationale</span>
+            <textarea
+              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 min-h-[80px]"
+              value={form.clinicalRationale}
+              onChange={(e) => setForm({ ...form, clinicalRationale: e.target.value })}
+            />
+          </label>
+
+          <div className="pt-2">
+            <h2 className="font-semibold text-slate-200 mb-2">3. Submit Prior Authorization (PAS $submit)</h2>
+            <button
+              onClick={submitPriorAuth}
+              disabled={submitting}
+              className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 transition rounded-lg px-5 py-2.5 text-sm font-semibold"
+            >
+              {submitting ? "Submitting…" : "Submit Prior Authorization Request"}
+            </button>
+            {submitError && (
+              <p className="text-sm text-red-400 mt-2">{submitError}</p>
+            )}
+          </div>
+
+          {result && (
+            <div
+              className={`rounded-lg p-4 mt-3 border text-sm space-y-1 ${
+                result.status === "approved"
+                  ? "bg-emerald-950 border-emerald-800 text-emerald-200"
+                  : result.status === "denied"
+                  ? "bg-red-950 border-red-800 text-red-200"
+                  : "bg-amber-950 border-amber-800 text-amber-200"
+              }`}
+            >
+              <p className="font-semibold uppercase tracking-wide text-xs">
+                Decision: {result.status}
+              </p>
+              <p><span className="opacity-70">PA Reference #:</span> {result.preAuthId}</p>
+              <p><span className="opacity-70">Reason:</span> {result.reason}</p>
+              <p><span className="opacity-70">Disposition:</span> {result.disposition}</p>
+              <button
+                onClick={refreshStatus}
+                className="text-xs underline underline-offset-2 mt-1"
+              >
+                Refresh status ($inquire)
+              </button>
+            </div>
+          )}
+        </section>
+
+        <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+          <h2 className="font-semibold text-slate-200">Recent Prior Authorization Submissions</h2>
+          {history.length === 0 ? (
+            <p className="text-sm text-slate-500">No submissions yet.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-slate-500 border-b border-slate-800">
+                  <th className="py-1 pr-4">ID</th>
+                  <th className="py-1 pr-4">Patient</th>
+                  <th className="py-1 pr-4">Item</th>
+                  <th className="py-1 pr-4">Status</th>
+                  <th className="py-1 pr-4">Submitted</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((h) => (
+                  <tr key={h.id} className="border-b border-slate-900">
+                    <td className="py-1 pr-4 font-mono text-xs">{h.id}</td>
+                    <td className="py-1 pr-4">{h.patientName}</td>
+                    <td className="py-1 pr-4">{h.itemRequested}</td>
+                    <td className="py-1 pr-4 capitalize">{h.status}</td>
+                    <td className="py-1 pr-4 text-slate-500">
+                      {new Date(h.createdAt).toLocaleTimeString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
