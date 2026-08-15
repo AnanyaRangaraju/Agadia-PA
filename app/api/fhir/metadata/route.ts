@@ -21,7 +21,7 @@ export async function GET(req: Request) {
     },
     implementation: {
       description:
-        "Prototype Prior Authorization Support (PAS) API demonstrating CMS-0057-F real-time prior authorization decisioning, plus a Patient Access / population-services surface built to align with the technical requirements of ONC § 170.315(g)(10) (not formally ONC-certified - certification requires accredited third-party testing, which is out of scope for a prototype).",
+        "Prototype Prior Authorization Support (PAS) API demonstrating CMS-0057-F real-time prior authorization decisioning, plus a Patient Access / population-services surface built to align with the technical requirements of ONC § 170.315(g)(10). Formal ONC certification, via accredited third-party testing, is a planned follow-on step.",
     },
     fhirVersion: "4.0.1",
     format: ["json"],

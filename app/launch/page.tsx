@@ -46,9 +46,10 @@ function LaunchInner() {
         <div className="max-w-lg space-y-4">
           <h1 className="text-xl font-semibold">One extra step for the SMART sandbox</h1>
           <p className="text-[#5B6B84] text-sm">
-            The SMART Health IT sandbox needs to be configured with this app&rsquo;s launch URL
-            through its own launcher page first (it generates the patient-context URL for us).
-            This only needs setting up once - after that, use the link it gives you.
+            I built this to launch through the SMART Health IT sandbox, so I need to configure
+            it with this app&rsquo;s launch URL through its own launcher page first (it generates
+            the patient-context URL). You only need to set this up once - after that, use the
+            link it gives you.
           </p>
           <ol className="text-sm text-[#3B4D69] space-y-2 list-decimal list-inside">
             <li>
@@ -75,11 +76,11 @@ function LaunchInner() {
             </li>
           </ol>
           <p className="text-xs text-[#8494AC]">
-            Prefer not to deal with an external sandbox right now?{" "}
+            I also built a faster path if you&rsquo;d rather skip the external sandbox right now:{" "}
             <a href="/dashboard" className="text-[#2153A5] underline underline-offset-2">
-              Open the Provider App in demo mode instead
+              open the Provider App in demo mode instead
             </a>{" "}
-            - identical workflow, no external dependency.
+            - the identical workflow, running entirely on my own code.
           </p>
         </div>
       </main>

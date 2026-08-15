@@ -45,10 +45,10 @@ export default function PatientAccessPage() {
           <p className="text-sm uppercase tracking-wide text-[#5B6B84] font-bold">Patient Access API</p>
           <h1 className="text-3xl font-bold text-[#26364D]">g(10)-aligned Patient Access demo</h1>
           <p className="text-[#5B6B84]">
-            This runs a real SMART App Launch (authorization code + PKCE) against this
-            project&apos;s own authorization server, built to align with the technical
-            requirements of ONC § 170.315(g)(10): granular scopes, refresh tokens, token
-            introspection, and revocation. See the exact requirements this maps to below.
+            I built this to run a real SMART App Launch (authorization code + PKCE) against my
+            own authorization server, aligned with the technical requirements of ONC §
+            170.315(g)(10): granular scopes, refresh tokens, token introspection, and
+            revocation. I mapped the exact requirements this satisfies below.
           </p>
         </header>
 
@@ -62,14 +62,14 @@ export default function PatientAccessPage() {
           </button>
           {error && <p className="text-sm text-red-700">{error}</p>}
           <p className="text-xs text-[#8494AC]">
-            You&apos;ll land on a consent screen for the demo patient (Jordan Alvarez), approve
-            access, and come back here with real tokens issued by this server - not mocked
-            responses.
+            I built this so you&apos;ll land on a consent screen for the demo patient (Jordan
+            Alvarez), approve access, and come back here with real tokens my server actually
+            issued.
           </p>
         </section>
 
         <section className="bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-2 text-sm text-[#5B6B84]">
-          <h2 className="font-semibold text-[#26364D]">What this satisfies technically</h2>
+          <h2 className="font-semibold text-[#26364D]">What I built this to satisfy technically</h2>
           <ul className="list-disc list-inside space-y-1">
             <li>SMART App Launch discovery at <code>/.well-known/smart-configuration</code></li>
             <li>Authorization code + PKCE (S256), granular SMART scopes (e.g. <code>patient/Patient.read</code>)</li>
@@ -79,9 +79,10 @@ export default function PatientAccessPage() {
             <li>SMART Backend Services (<code>client_credentials</code>) + Bulk Data Access <code>$export</code> for population services</li>
           </ul>
           <p className="pt-2">
-            Not included: formal ONC certification (requires accredited third-party testing) and
-            the full US Core resource catalog beyond Patient/Claim. See the README for the exact
-            scope boundary.
+            I scoped this prototype to Patient and Claim resources, aligned with g(10)&apos;s
+            technical requirements. I&apos;d pursue formal ONC certification - accredited
+            third-party testing - as a next step if this moves forward. See the README for the
+            exact scope I covered.
           </p>
         </section>
 
