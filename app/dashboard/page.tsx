@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { fhirGet, loadSession, SmartSession } from "@/lib/smart";
+import { buildPasSubmitParameters } from "@/lib/pasBundle";
+import { CLIENT_PEER_API_KEY } from "@/lib/peerKey";
 
 interface PatientInfo {
   id: string;
@@ -32,7 +34,7 @@ function humanNameFrom(resource: { name?: { text?: string; given?: string[]; fam
 }
 
 export default function DashboardPage() {
-  const [session, setSession] = useState<SmartSession | null>(null);
+  const [session] = useState<SmartSession | null>(() => loadSession());
   const [patient, setPatient] = useState<PatientInfo | null>(null);
   const [loadingPatient, setLoadingPatient] = useState(true);
   const [patientError, setPatientError] = useState<string | null>(null);
@@ -61,8 +63,7 @@ export default function DashboardPage() {
   >([]);
 
   useEffect(() => {
-    const s = loadSession();
-    setSession(s);
+    const s = session;
 
     async function loadPatient() {
       if (!s || !s.patient) {
@@ -87,7 +88,8 @@ export default function DashboardPage() {
     }
     loadPatient();
     refreshHistory();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
 
   async function refreshHistory() {
     try {
@@ -119,12 +121,14 @@ export default function DashboardPage() {
     setSubmitError(null);
     setResult(null);
     try {
-      const res = await fetch("/api/fhir/Claim/$submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          patientId: patient?.id,
-          patientName: patient?.name,
+      // Build a real Da Vinci PAS $submit payload (Parameters wrapping a Bundle of
+      // Claim + Patient + QuestionnaireResponse) — this app acts as a peer system
+      // authenticating to the PAS API with a shared credential, same shape as a
+      // real EHR or pharmacy hub would.
+      const pasParameters = buildPasSubmitParameters(
+        {
+          patientId: patient?.id || "unknown",
+          patientName: patient?.name || "Unknown Patient",
           practitionerName: "Dr. Priya Nair, MD",
           insurerName: "Demo Health Plan",
           itemRequested: form.itemRequested,
@@ -137,11 +141,23 @@ export default function DashboardPage() {
             step_therapy_tried_and_failed: form.stepTherapyTriedAndFailed,
             clinical_rationale: form.clinicalRationale,
           },
-        }),
+        },
+        `draft-${Date.now()}`
+      );
+
+      const res = await fetch("/api/fhir/Claim/$submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/fhir+json",
+          "x-agadia-peer-key": CLIENT_PEER_API_KEY,
+        },
+        body: JSON.stringify(pasParameters),
       });
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody.error || `Request failed with status ${res.status}`);
+        throw new Error(
+          errBody?.issue?.[0]?.diagnostics || errBody.error || `Request failed with status ${res.status}`
+        );
       }
       const data = await res.json();
       setResult(data);
@@ -155,9 +171,32 @@ export default function DashboardPage() {
 
   async function refreshStatus() {
     if (!result?.preAuthId) return;
-    const res = await fetch(`/api/fhir/Claim/${result.preAuthId}`);
+    const res = await fetch(`/api/fhir/Claim/${result.preAuthId}`, {
+      headers: { "x-agadia-peer-key": CLIENT_PEER_API_KEY },
+    });
     const data = await res.json();
     setResult(data);
+  }
+
+  async function resolvePendedCase(outcome: "approved" | "denied") {
+    if (!result?.preAuthId) return;
+    const res = await fetch(`/api/fhir/Claim/${result.preAuthId}/$resolve`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-agadia-peer-key": CLIENT_PEER_API_KEY,
+      },
+      body: JSON.stringify({
+        outcome,
+        note:
+          outcome === "approved"
+            ? "Pharmacist confirmed clinical criteria are met."
+            : "Pharmacist determined clinical criteria are not met based on available documentation.",
+      }),
+    });
+    const data = await res.json();
+    setResult(data);
+    refreshHistory();
   }
 
   return (
@@ -332,12 +371,31 @@ export default function DashboardPage() {
               <p><span className="opacity-70">PA Reference #:</span> {result.preAuthId}</p>
               <p><span className="opacity-70">Reason:</span> {result.reason}</p>
               <p><span className="opacity-70">Disposition:</span> {result.disposition}</p>
-              <button
-                onClick={refreshStatus}
-                className="text-xs underline underline-offset-2 mt-1"
-              >
-                Refresh status ($inquire)
-              </button>
+              <div className="flex flex-wrap items-center gap-3 mt-1">
+                <button
+                  onClick={refreshStatus}
+                  className="text-xs underline underline-offset-2"
+                >
+                  Refresh status ($inquire)
+                </button>
+                {result.status === "pended" && (
+                  <>
+                    <span className="text-xs opacity-70">Simulate reviewer decision:</span>
+                    <button
+                      onClick={() => resolvePendedCase("approved")}
+                      className="text-xs bg-emerald-700 hover:bg-emerald-600 rounded px-2 py-1"
+                    >
+                      Resolve → Approved
+                    </button>
+                    <button
+                      onClick={() => resolvePendedCase("denied")}
+                      className="text-xs bg-red-800 hover:bg-red-700 rounded px-2 py-1"
+                    >
+                      Resolve → Denied
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           )}
         </section>

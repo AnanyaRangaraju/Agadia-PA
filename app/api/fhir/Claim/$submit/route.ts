@@ -1,78 +1,63 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adjudicate, nextId, saveRecord } from "@/lib/store";
+import { requirePeerAuth } from "@/lib/auth";
+import { buildPasSubmitParameters, parsePasSubmitParameters, PasSubmitInput } from "@/lib/pasBundle";
 
 // POST /api/fhir/Claim/$submit
-// Implements (a simplified version of) the Da Vinci PAS $submit operation.
-// Input: a small JSON payload describing the PA request (built by the SMART app
-// from FHIR context + DTR questionnaire answers) instead of a full FHIR Bundle,
-// to keep the demo fast — the response is still a real FHIR-shaped Bundle
-// containing a ClaimResponse, matching what a payer PAS server returns.
+// Implements the Da Vinci PAS $submit operation.
+//
+// Accepts EITHER:
+//   (a) a full spec-shaped Parameters resource wrapping a Bundle
+//       (Claim + Patient + QuestionnaireResponse) — what the SMART app sends, or
+//   (b) a flat convenience JSON body — handy for quick curl/Postman testing.
+// Both produce the same real-time adjudication and a FHIR-shaped ClaimResponse.
 export async function POST(req: NextRequest) {
+  const authError = requirePeerAuth(req);
+  if (authError) return authError;
+
   const body = await req.json();
 
-  const {
-    patientId,
-    patientName,
-    practitionerName,
-    insurerName,
-    itemRequested,
-    ndcOrCpt,
-    diagnosisCode,
-    diagnosisText,
-    quantity,
-    dtrAnswers,
-  } = body;
+  const parsed: PasSubmitInput | null = parsePasSubmitParameters(body);
+  const input: PasSubmitInput = parsed || {
+    patientId: body.patientId,
+    patientName: body.patientName,
+    practitionerName: body.practitionerName,
+    insurerName: body.insurerName,
+    itemRequested: body.itemRequested,
+    ndcOrCpt: body.ndcOrCpt,
+    diagnosisCode: body.diagnosisCode,
+    diagnosisText: body.diagnosisText,
+    quantity: body.quantity,
+    dtrAnswers: body.dtrAnswers || {},
+  };
 
-  if (!patientId || !itemRequested || !diagnosisCode) {
+  if (!input.patientId || !input.itemRequested || !input.diagnosisCode) {
     return NextResponse.json(
-      { error: "patientId, itemRequested, and diagnosisCode are required" },
-      { status: 400 }
+      {
+        resourceType: "OperationOutcome",
+        issue: [
+          {
+            severity: "error",
+            code: "required",
+            diagnostics:
+              "patientId, itemRequested, and diagnosisCode are required (either flat or inside the Claim resource).",
+          },
+        ],
+      },
+      { status: 400, headers: { "Content-Type": "application/fhir+json" } }
     );
   }
 
-  const id = nextId("PA");
+  const id = await nextId("PA");
   const now = new Date().toISOString();
 
   const { status, reason, disposition } = adjudicate({
-    itemRequested,
-    diagnosisCode,
-    dtrAnswers: dtrAnswers || {},
+    itemRequested: input.itemRequested,
+    diagnosisCode: input.diagnosisCode,
+    dtrAnswers: input.dtrAnswers || {},
   });
 
-  const claimBundle = {
-    resourceType: "Bundle",
-    type: "collection",
-    entry: [
-      {
-        resource: {
-          resourceType: "Claim",
-          id,
-          status: "active",
-          use: "preauthorization",
-          patient: { reference: `Patient/${patientId}`, display: patientName },
-          provider: { display: practitionerName },
-          insurer: { display: insurerName },
-          item: [
-            {
-              sequence: 1,
-              productOrService: {
-                coding: [{ code: ndcOrCpt, display: itemRequested }],
-              },
-              quantity: { value: Number(quantity) || 1 },
-            },
-          ],
-          diagnosis: [
-            {
-              sequence: 1,
-              diagnosisCodeableConcept: {
-                coding: [{ code: diagnosisCode, display: diagnosisText }],
-              },
-            },
-          ],
-        },
-      },
-    ],
-  };
+  const claimBundle = buildPasSubmitParameters(input, id);
 
   const claimResponseBundle = {
     resourceType: "Bundle",
@@ -85,9 +70,9 @@ export async function POST(req: NextRequest) {
           status: "active",
           type: { coding: [{ code: "preauthorization" }] },
           use: "preauthorization",
-          patient: { reference: `Patient/${patientId}`, display: patientName },
+          patient: { reference: `Patient/${input.patientId}`, display: input.patientName },
           created: now,
-          insurer: { display: insurerName },
+          insurer: { display: input.insurerName },
           outcome: status === "approved" ? "complete" : status === "denied" ? "error" : "queued",
           disposition,
           preAuthRef: id,
@@ -107,21 +92,21 @@ export async function POST(req: NextRequest) {
     ],
   };
 
-  saveRecord({
+  await saveRecord({
     id,
     createdAt: now,
     updatedAt: now,
     status,
-    patientId,
-    patientName: patientName || "Unknown Patient",
-    practitionerName: practitionerName || "Unknown Provider",
-    insurerName: insurerName || "Demo Health Plan",
-    itemRequested,
-    ndcOrCpt: ndcOrCpt || "",
-    diagnosisCode,
-    diagnosisText: diagnosisText || "",
-    quantity: quantity || "1",
-    dtrAnswers: dtrAnswers || {},
+    patientId: input.patientId,
+    patientName: input.patientName || "Unknown Patient",
+    practitionerName: input.practitionerName || "Unknown Provider",
+    insurerName: input.insurerName || "Demo Health Plan",
+    itemRequested: input.itemRequested,
+    ndcOrCpt: input.ndcOrCpt || "",
+    diagnosisCode: input.diagnosisCode,
+    diagnosisText: input.diagnosisText || "",
+    quantity: input.quantity || "1",
+    dtrAnswers: input.dtrAnswers || {},
     decisionReason: reason,
     disposition,
     claimBundle,

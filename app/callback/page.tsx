@@ -7,30 +7,32 @@ import { exchangeCodeForToken } from "@/lib/smart";
 function CallbackInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const [asyncError, setAsyncError] = useState<string | null>(null);
+
+  // Derived synchronously from the URL — not effect state — so no setState-in-effect issue.
+  const code = searchParams.get("code");
+  const state = searchParams.get("state");
+  const oauthError = searchParams.get("error");
+  const syncError = oauthError
+    ? `${oauthError}: ${searchParams.get("error_description") || ""}`
+    : !code || !state
+    ? "Missing authorization code or state in callback."
+    : null;
 
   useEffect(() => {
-    const code = searchParams.get("code");
-    const state = searchParams.get("state");
-    const oauthError = searchParams.get("error");
+    if (syncError) return;
     const redirectUri =
       typeof window !== "undefined" ? `${window.location.origin}/callback` : "";
 
-    if (oauthError) {
-      setError(`${oauthError}: ${searchParams.get("error_description") || ""}`);
-      return;
-    }
-    if (!code || !state) {
-      setError("Missing authorization code or state in callback.");
-      return;
-    }
-
-    exchangeCodeForToken({ code, state, redirectUri })
+    exchangeCodeForToken({ code: code!, state: state!, redirectUri })
       .then(() => {
         router.push("/dashboard");
       })
-      .catch((err) => setError(err.message || String(err)));
-  }, [searchParams, router]);
+      .catch((err) => setAsyncError(err.message || String(err)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, state, syncError, router]);
+
+  const error = syncError || asyncError;
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100 p-8">

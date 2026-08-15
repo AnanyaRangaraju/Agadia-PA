@@ -23,6 +23,10 @@ export async function GET() {
     rest: [
       {
         mode: "server",
+        security: {
+          description:
+            "Peer (system-to-system) calls require a shared credential via 'Authorization: Bearer <key>' or 'x-agadia-peer-key'. Demo stand-in for full OAuth2 client-credentials auth.",
+        },
         resource: [
           {
             type: "Claim",

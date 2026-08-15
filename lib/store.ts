@@ -1,6 +1,17 @@
-// In-memory PAS (Prior Authorization Support) data store.
-// This simulates Agadia's Hub Services prior-auth backend for demo purposes.
-// In production this would be a real database behind the FHIR-facing API layer.
+import { Redis } from "@upstash/redis";
+
+// Persistence layer for PAS (Prior Authorization Support) records.
+//
+// Vercel serverless functions do not reliably keep in-memory state between
+// invocations — a submit and a follow-up status check can land on different
+// warm instances. To make the demo (and any real use) safe, this uses Redis
+// (Vercel/Upstash "Storage" integration) when it's configured, and falls back
+// to an in-memory Map for local development without any storage set up.
+//
+// To enable: in the Vercel dashboard, Project -> Storage -> add a Redis
+// database (Upstash, via Marketplace). It auto-injects KV_REST_API_URL /
+// KV_REST_API_TOKEN or UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN —
+// either naming works here.
 
 export type PasStatus = "pended" | "approved" | "denied" | "partial";
 
@@ -25,25 +36,68 @@ export interface PasRecord {
   claimResponseBundle: unknown;
 }
 
-const records = new Map<string, PasRecord>();
+const REDIS_URL =
+  process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const REDIS_TOKEN =
+  process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 
-let counter = 1000;
-export function nextId(prefix: string) {
-  counter += 1;
-  return `${prefix}-${counter}`;
+const redis =
+  REDIS_URL && REDIS_TOKEN
+    ? new Redis({ url: REDIS_URL, token: REDIS_TOKEN })
+    : null;
+
+export const persistenceMode = redis ? "redis" : "in-memory (dev fallback)";
+
+// In-memory fallback store — process-local only, used when no Redis is configured.
+const memRecords = new Map<string, PasRecord>();
+const memCounter = { value: 1000 };
+
+const REDIS_INDEX_KEY = "pas:index";
+const redisRecordKey = (id: string) => `pas:record:${id}`;
+const REDIS_COUNTER_KEY = "pas:counter";
+
+export async function nextId(prefix: string): Promise<string> {
+  if (redis) {
+    const n = await redis.incr(REDIS_COUNTER_KEY);
+    return `${prefix}-${1000 + n}`;
+  }
+  memCounter.value += 1;
+  return `${prefix}-${memCounter.value}`;
 }
 
-export function saveRecord(record: PasRecord) {
-  records.set(record.id, record);
+export async function saveRecord(record: PasRecord): Promise<PasRecord> {
+  if (redis) {
+    await redis.set(redisRecordKey(record.id), record);
+    await redis.zadd(REDIS_INDEX_KEY, {
+      score: new Date(record.createdAt).getTime(),
+      member: record.id,
+    });
+    return record;
+  }
+  memRecords.set(record.id, record);
   return record;
 }
 
-export function getRecord(id: string) {
-  return records.get(id);
+export async function getRecord(id: string): Promise<PasRecord | undefined> {
+  if (redis) {
+    const record = await redis.get<PasRecord>(redisRecordKey(id));
+    return record ?? undefined;
+  }
+  return memRecords.get(id);
 }
 
-export function listRecords() {
-  return Array.from(records.values()).sort((a, b) =>
+export async function listRecords(): Promise<PasRecord[]> {
+  if (redis) {
+    const ids = await redis.zrange<string[]>(REDIS_INDEX_KEY, 0, -1, {
+      rev: true,
+    });
+    if (!ids.length) return [];
+    const records = await Promise.all(
+      ids.map((id) => redis!.get<PasRecord>(redisRecordKey(id)))
+    );
+    return records.filter((r): r is PasRecord => Boolean(r));
+  }
+  return Array.from(memRecords.values()).sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt)
   );
 }
@@ -93,5 +147,26 @@ export function adjudicate(input: {
     reason: "Clinical criteria met based on submitted documentation and diagnosis/therapy history.",
     disposition:
       "Authorization approved in real time. Authorization number issued; valid for 90 days from issue date.",
+  };
+}
+
+/** Manually resolve a pended record — simulates a clinical reviewer completing their review. */
+export function resolvePended(
+  outcome: "approved" | "denied",
+  note: string
+): { status: PasStatus; reason: string; disposition: string } {
+  if (outcome === "approved") {
+    return {
+      status: "approved",
+      reason: `Clinical pharmacist review complete: ${note}`,
+      disposition:
+        "Authorization approved following manual review. Authorization number issued; valid for 90 days from issue date.",
+    };
+  }
+  return {
+    status: "denied",
+    reason: `Clinical pharmacist review complete: ${note}`,
+    disposition:
+      "Adverse determination issued following manual review. Provider may submit a peer-to-peer review request or an appeal with additional documentation.",
   };
 }

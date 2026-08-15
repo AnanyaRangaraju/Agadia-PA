@@ -1,21 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getRecord } from "@/lib/store";
+import { requirePeerAuth } from "@/lib/auth";
 
 // GET /api/fhir/Claim/:id
 // Acts as the read-back / $inquire-equivalent status check: given a preauthorization
-// id issued by $submit, return the current ClaimResponse (status may change over time
-// in a real system as clinical review completes — here it's stable once adjudicated).
+// id issued by $submit, return the current ClaimResponse. Status can change over
+// time as clinical review completes — see the sibling $resolve route for pended cases.
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const authError = requirePeerAuth(req);
+  if (authError) return authError;
+
   const { id } = await params;
-  const record = getRecord(id);
+  const record = await getRecord(id);
 
   if (!record) {
     return NextResponse.json(
-      { error: `No prior authorization found with id ${id}` },
-      { status: 404 }
+      {
+        resourceType: "OperationOutcome",
+        issue: [{ severity: "error", code: "not-found", diagnostics: `No prior authorization found with id ${id}` }],
+      },
+      { status: 404, headers: { "Content-Type": "application/fhir+json" } }
     );
   }
 
