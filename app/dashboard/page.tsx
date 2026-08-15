@@ -209,7 +209,7 @@ export default function DashboardPage() {
           </p>
           <h1 className="text-2xl md:text-3xl font-bold">Provider Prior Authorization Workspace</h1>
           <p className="text-[#C6D0DE] text-sm max-w-2xl">
-            I built this SMART on FHIR app for real-time specialty drug prior authorization,
+            This SMART on FHIR app handles real-time specialty drug prior authorization,
             aligned with the CMS-0057-F Prior Authorization API (Da Vinci PAS) and Coverage
             Requirements Discovery (CRD).
           </p>
@@ -248,7 +248,7 @@ export default function DashboardPage() {
           <div className="md:col-span-2 bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-3">
             <h2 className="font-semibold text-[#26364D]">1. Coverage Requirements Discovery (CRD)</h2>
             <p className="text-sm text-[#5B6B84]">
-              I built this to simulate the CDS Hooks call an EHR fires at order time to check
+              This simulates the CDS Hooks call an EHR fires at order time to check
               whether this order needs a PA.
             </p>
             <button
@@ -268,8 +268,8 @@ export default function DashboardPage() {
         <section className="bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-4">
           <h2 className="font-semibold text-[#26364D]">2. Documentation Templates &amp; Rules (DTR)</h2>
           <p className="text-sm text-[#5B6B84]">
-            I built this as an auto-populated PA questionnaire - in production it would pull
-            answers from the chart via FHIR; I made them editable here for the demo.
+            This is an auto-populated PA questionnaire - in production it would pull
+            answers from the chart via FHIR; here they&rsquo;re editable for the demo.
           </p>
 
           <div className="grid md:grid-cols-2 gap-4">

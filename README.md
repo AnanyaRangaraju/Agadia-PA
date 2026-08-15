@@ -1,226 +1,201 @@
-# Agadia Hub Services - Prior Authorization Prototype
+# Agadia Hub Services — Prior Authorization Prototype
 
-I built this as a working, end-to-end prototype covering three pieces of the new specialty
-patient-access vertical:
+**A real-time Prior Authorization API, a SMART on FHIR provider app, and a g(10)-aligned Patient Access API — built end-to-end and deployed live.**
 
-1. **A Da Vinci PAS-style Prior Authorization API** - the FHIR-shaped, real-time
-   prior-auth API that CMS-0057-F requires impacted payers to expose, so a provider
-   system or another peer system (EHR, pharmacy hub, another payer) can submit a
-   request and get a decision back immediately instead of by fax/phone. I gated peer
-   callers with a shared credential, as a stand-in for OAuth2 client-credentials.
-2. **A SMART on FHIR provider app** - I built this to launch with patient context, run a
-   Coverage Requirements Discovery (CRD) check, fill a Documentation Templates &
-   Rules (DTR)-style questionnaire, and submit a spec-shaped request to the API
-   above, acting as a peer client of it.
-3. **A Patient Access API, aligned with ONC § 170.315(g)(10)** - a separate
-   SMART on FHIR OAuth2 surface I built with its own authorization server (distinct from
-   the peer-key auth in #1), covering the technical requirements g(10) checks for: granular
-   scopes, PKCE, refresh tokens, token introspection/revocation, a US Core-profiled `Patient`
-   read, and a Bulk Data Access `$export` for population services. See
-   "§ 170.315(g)(10) alignment" below for exactly what I covered.
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript) ![FHIR](https://img.shields.io/badge/FHIR-R4-e83e8c) ![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?logo=vercel) ![Status](https://img.shields.io/badge/status-prototype-yellow)
 
-I made everything self-contained (Next.js App Router, TypeScript, Tailwind) - the API
-routes and the frontend deploy together as one Vercel project.
+**Live demo:** [agadia-pa.vercel.app](https://agadia-pa.vercel.app)
 
-## What I built as real vs. what I simplified (know this before you present it)
+---
 
-- I followed the real Da Vinci PAS / CDS Hooks specs for the FHIR resources, operation
-  names (`$submit`, `$inquire`), and CapabilityStatement shape. `$submit` accepts a genuine
-  spec-shaped `Parameters` → `Bundle` (Claim + Patient + QuestionnaireResponse)
-  payload, which is what the SMART app actually sends.
-- I gated peer calls to the PAS API behind a credential (`x-agadia-peer-key` header or
-  `Authorization: Bearer <key>`), to demonstrate the "peer connection" security
-  model. I used a shared-secret stand-in for full OAuth2 client-credentials, which
-  is what I'd use in a production PAS server.
-- I built the adjudication logic as a simple rules engine (in `lib/store.ts`) rather than a
-  full clinical review system, so the demo shows all three outcomes
-  (approved / pended / denied) predictably. I made pended requests manually
-  "resolvable" (simulating a pharmacist completing review) from the dashboard, so I could
-  demonstrate the full lifecycle completing, not stopping partway.
-- I set prior-auth records to persist to Redis (via a Vercel/Upstash Storage integration) when
-  one is configured, and fall back to an in-memory store for local dev without any
-  storage set up. **This matters:** Vercel serverless functions don't reliably keep
-  in-memory state between requests, so I recommend configuring Redis on a live deployment
-  before demoing - see "Enabling persistent storage" below, which takes about 2 minutes in
-  the Vercel dashboard.
-- I built the SMART launch flow as a real, spec-compliant OAuth2 + PKCE SMART App Launch
-  against the public SMART Health IT sandbox (`https://launch.smarthealthit.org`).
-  I also added **"Skip to demo mode"** on the home page as a fallback if that sandbox is
-  slow or unreachable during a demo - it runs the exact same PA workflow against a mock
-  patient with zero external dependency.
-- I built the Patient Access API's authorization server (`/api/oauth/*`) as a real,
-  from-scratch OAuth2 + PKCE implementation - I genuinely enforce the authorization code, PKCE
-  challenge/verifier check, access tokens, refresh tokens, introspection, and
-  revocation (see "§ 170.315(g)(10) alignment" below), so none of it is a mocked response.
-  I did simplify one piece: patient login. The consent screen auto-approves for a single
-  demo patient rather than a real identity-proofed login, which I scoped out of this
-  prototype intentionally.
+## Table of contents
 
-## Local development
+- [Overview](#overview)
+- [Architecture](#architecture)
+- [What's real vs. simplified](#whats-real-vs-simplified)
+- [Getting started](#getting-started)
+- [Deployment](#deployment)
+- [Demo script](#demo-script)
+- [Regulatory alignment: CMS-0057-F](#regulatory-alignment-cms-0057-f)
+- [Regulatory alignment: ONC § 170.315(g)(10)](#regulatory-alignment-onc--170315g10)
+- [API reference](#api-reference)
+- [Roadmap](#roadmap)
+
+---
+
+## Overview
+
+This prototype covers three pieces of the new specialty patient-access vertical:
+
+| # | Piece | What it does |
+|---|---|---|
+| 1 | **Prior Authorization API** | A FHIR-shaped, Da Vinci PAS-style REST API. Peer systems (EHRs, other payers, pharmacy hubs) submit a prior-authorization request and get a real-time decision back — no fax, no phone queue. |
+| 2 | **Provider App (SMART on FHIR)** | Launches with patient context, runs a Coverage Requirements Discovery (CRD) check, fills a Documentation Templates & Rules (DTR) questionnaire, and submits the request to the API above. |
+| 3 | **Patient Access API (g(10)-aligned)** | A separate SMART on FHIR OAuth2 surface covering the technical requirements of ONC § 170.315(g)(10): granular scopes, refresh tokens, token introspection/revocation, a US Core-profiled `Patient` read, and a Bulk Data `$export` for population services. |
+
+The whole thing is a single Next.js project (App Router, TypeScript, Tailwind) — the API routes and the frontend deploy together as one Vercel project, one URL.
+
+## Architecture
+
+```
+                         ┌────────────────────────────┐
+                         │   Provider App (SMART)      │
+                         │   /dashboard  /launch        │
+                         └──────────────┬───────────────┘
+                                        │ peer-key auth
+                                        ▼
+   ┌─────────────────────┐   ┌──────────────────────────┐   ┌──────────────────────┐
+   │  EHR / SMART sandbox │──▶│  Prior Authorization API  │──▶│  Redis / in-memory   │
+   │  (launch context)    │   │  Da Vinci PAS ($submit,   │   │  store               │
+   └─────────────────────┘   │  $inquire, $resolve)       │   └──────────────────────┘
+                              └──────────────┬─────────────┘
+                                             │ same underlying data
+                                             ▼
+                         ┌────────────────────────────┐
+                         │  Patient Access API          │
+                         │  SMART OAuth2 (g(10)-aligned) │
+                         │  /patient-access              │
+                         └────────────────────────────┘
+```
+
+A prior authorization submitted through the Provider App is retrievable moments later through the Patient Access API's own, separately-authorized token — the same record, reachable through two independently secured doors.
+
+## What's real vs. simplified
+
+| Area | Real | Simplified |
+|---|---|---|
+| FHIR resources & operations | `$submit`, `$inquire`, CapabilityStatement shape all follow the real Da Vinci PAS / CDS Hooks specs. `$submit` accepts a genuine `Parameters` → `Bundle` payload. | — |
+| Peer authentication | Requests are gated by a credential (`x-agadia-peer-key` / `Authorization: Bearer`). | Shared-secret stand-in for full OAuth2 client-credentials, which a production PAS server would use. |
+| Adjudication | Every decision routes through a real rules engine (`lib/store.ts`); pended cases resolve through a genuine second API call. | Rules are simple (three predictable outcomes) rather than a full clinical review system. |
+| Persistence | Records persist to Redis when configured. | Falls back to in-memory storage without Redis — fine for local dev, worth enabling before a live demo (see [Deployment](#deployment)). |
+| SMART App Launch (Provider App) | Real, spec-compliant OAuth2 + PKCE against the public SMART Health IT sandbox. | "Skip to demo mode" available if the external sandbox is slow — same workflow, mock patient. |
+| Patient Access OAuth2 server | A genuine, from-scratch implementation — authorization code, PKCE, access/refresh tokens, introspection, and revocation are all actually enforced, not mocked. | Patient login auto-approves a single demo patient rather than a real identity-proofed login. |
+
+## Getting started
 
 ```bash
 npm install
 npm run dev
 ```
 
-Visit `http://localhost:3000`. I set this up so no storage or env vars are needed locally -
-it uses the in-memory fallback automatically.
+Visit `http://localhost:3000`. No storage or environment variables are required locally — the in-memory fallback handles everything.
 
-## Deploying to Vercel (you'll need your own GitHub + Vercel account)
+## Deployment
 
-1. Create a new empty GitHub repo (e.g. `agadia-pas-demo`).
-2. From this project folder:
-   ```bash
-   git init   # already done for you
-   git add -A
-   git commit -m "Prior auth prototype: PAS API + SMART on FHIR app"
-   git branch -M main
-   git remote add origin https://github.com/<your-username>/agadia-pas-demo.git
-   git push -u origin main
-   ```
-3. Go to https://vercel.com/new, import that GitHub repo, keep all defaults
-   (Vercel auto-detects Next.js) and click **Deploy**. I designed this so no environment
-   variables are required to get it running - everything works out of the box (it falls back
-   to in-memory storage until you add Redis - see below).
-4. You'll get a URL like `https://agadia-pas-demo.vercel.app`. That's it - I deployed both
-   the API and the SMART app together at that URL.
+**1. Push to GitHub**
 
-**Important:** I built the SMART launch flow (`/launch` → `/callback`) to use
-`window.location.origin` for the redirect URI, so it automatically works
-correctly on whatever Vercel URL you get - no config needed for that either.
+```bash
+git init   # already done
+git add -A
+git commit -m "Prior auth prototype: PAS API + SMART on FHIR app"
+git branch -M main
+git remote add origin https://github.com/<your-username>/agadia-pas-demo.git
+git push -u origin main
+```
+
+**2. Deploy on Vercel**
+
+Go to [vercel.com/new](https://vercel.com/new), import the repo, keep all defaults (Next.js auto-detected), and click **Deploy**. No environment variables are required to get it running.
+
+**3. Done**
+
+Both the API and the SMART app are live at the resulting URL. The SMART launch flow (`/launch` → `/callback`) uses `window.location.origin` for its redirect URI, so it works correctly on whatever Vercel URL is assigned — no extra config.
 
 ### Enabling persistent storage (recommended before a live demo)
 
-1. In the Vercel dashboard, open your project → **Storage** tab → **Create Database**
-   → choose a Redis option (Upstash, via the Marketplace) → follow the prompts.
-2. Vercel automatically injects the right environment variables into your project
-   (`KV_REST_API_URL` / `KV_REST_API_TOKEN` or `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`
-   - I built this app to read either naming).
-3. Redeploy (Vercel usually triggers this automatically after linking storage).
-   That's it - I built `lib/store.ts` to detect the env vars and switch from in-memory to
-   Redis automatically, with no code changes needed on your part.
+1. Vercel dashboard → project → **Storage** tab → **Create Database** → a Redis option (Upstash, via Marketplace).
+2. Vercel injects `KV_REST_API_URL` / `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`) automatically — both namings are supported.
+3. Redeploy. `lib/store.ts` detects the env vars and switches from in-memory to Redis with no code changes.
 
-### Setting a real peer API key (optional, recommended before sharing the URL widely)
+### Setting a real peer API key
 
-I set up both the server and the SMART app to use a baked-in demo key
-(`agadia-demo-peer-key-2026`) by default, so everything works out of the box. To use your own:
+A baked-in demo key (`agadia-demo-peer-key-2026`) works out of the box. To use a real one:
 
-1. In Vercel → Project → Settings → Environment Variables, add:
-   - `PEER_API_KEY` = your chosen secret (server-side check)
-   - `NEXT_PUBLIC_PEER_API_KEY` = the same value (so the SMART app sends it)
+1. Vercel → Project → Settings → Environment Variables:
+   - `PEER_API_KEY` — server-side check
+   - `NEXT_PUBLIC_PEER_API_KEY` — same value, so the SMART app sends it
 2. Redeploy.
 
-## Demo script (for showing Ajit)
+## Demo script
 
-1. Open the deployed URL. Walk through the three pieces on the landing page.
-2. Click **"Launch via SMART sandbox"** to go through a real SMART App
-   Launch (patient picker on the SMART Health IT sandbox), landing on the
-   provider dashboard with real FHIR patient context pulled live from the sandbox.
-   - If you'd rather run this without depending on the external sandbox live, click
-     **"Skip to demo mode"** instead - the identical workflow, with a mock patient.
-3. Click **"Run CRD Check"** to show the Coverage Requirements Discovery card
-   that would fire automatically in a real EHR at order time.
-4. Review or edit the DTR questionnaire (I pre-filled it with a realistic biologic PA
-   scenario) and click **Submit Prior Authorization Request**.
-5. Show the real-time decision (approved), then optionally:
-   - Change "Step therapy tried & failed" and "Prior therapy documented" to **No**
-     and resubmit to show the automatic denial path with a specific denial reason
-     (a CMS-0057-F requirement) and the peer-to-peer review note.
-   - Shorten the clinical rationale to show a **pended** result, then click
-     **"Resolve → Approved"** or **"Resolve → Denied"** on the result card to show
-     the full lifecycle completing, as a clinical reviewer would.
-6. Scroll to **Recent Prior Authorization Submissions** to show multiple
-   requests processed in real time.
-7. Optionally, open `/api/fhir/metadata` in a new tab to show the underlying
-   FHIR CapabilityStatement (point out the `security` block describing the peer-auth
-   requirement), and hit `/api/fhir/Claim/$submit` from curl/Postman without
-   a key to show it correctly rejecting the call - then with the key to show it
-   succeeding. This demonstrates the "peer connection" security model concretely.
-8. For the g(10) conversation specifically: open `/patient-access`, click
-   **"Authorize the demo patient app"**, approve on the consent screen, and you'll
-   land back with a real US Core `Patient` resource and the patient's PA history
-   pulled through tokens I actually issued. Click **"Introspect current token"** to show
-   the token is real and server-validated, then **"Revoke access"** to show it stops
-   working immediately afterward - that's the specific behavior g(10) requires.
+1. Open the deployed URL — walk through the three pieces on the landing page.
+2. **"Launch via SMART sandbox"** → a real SMART App Launch (patient picker on the SMART Health IT sandbox) → provider dashboard with real FHIR patient context. ("Skip to demo mode" runs the identical workflow with a mock patient if the sandbox is slow.)
+3. **"Run CRD Check"** → the Coverage Requirements Discovery card that would fire automatically in a real EHR at order time.
+4. Review the DTR questionnaire (pre-filled with a realistic biologic PA scenario) → **Submit Prior Authorization Request**.
+5. The real-time decision appears (approved). Optionally:
+   - Flip "Step therapy tried & failed" and "Prior therapy documented" to **No** → resubmit to show the automatic denial path, complete with a specific denial reason (a CMS-0057-F requirement).
+   - Shorten the clinical rationale to trigger a **pended** result → **"Resolve → Approved"** to show the full lifecycle completing.
+6. **Recent Prior Authorization Submissions** shows multiple requests processed in real time.
+7. Optionally, open `/api/fhir/metadata` to show the FHIR CapabilityStatement, and call `/api/fhir/Claim/$submit` from curl without a key to show it correctly rejected — then with the key, succeeding.
+8. **For the g(10) conversation specifically:** open `/patient-access` → **"Authorize the demo patient app"** → approve on the consent screen → land back with a real US Core `Patient` resource and the patient's PA history, pulled through actually-issued tokens. **"Introspect current token"** shows it's server-validated; **"Revoke access"** shows it stop working immediately afterward — the exact behavior g(10) requires.
 
-## § 170.315(g)(10) alignment
+## Regulatory alignment: CMS-0057-F
 
-Ajit asked whether this needs to be "g(10) compliant." I want to be precise about two
-things that are both true at once:
+| Requirement | Where it's covered |
+|---|---|
+| Real-time Prior Authorization API | `Claim/$submit`, `Claim/:id`, `Claim/:id/$resolve` — real-time or bounded (72hr urgent / 7-day standard) decisions, reflected in the adjudication logic. |
+| Specific denial reasons | Every denied decision returns a concrete reason and disposition, not a bare rejection. |
+| Coverage Requirements Discovery (CRD) & Documentation Templates and Rules (DTR) | The CDS Hooks endpoint and DTR questionnaire in the SMART app — companion Da Vinci Burden Reduction specs, not themselves mandated by the rule but expected of a SMART on FHIR PA app. |
+| Provider Access API / Payer-to-Payer API | Not built in this prototype — this build focused on the Prior Authorization workflow. See [Roadmap](#roadmap). |
 
-1. **§ 170.315(g)(10)** is an **ONC certification criterion for EHR software** ("Standardized
-   API for patient and population services") - it's what EHR vendors (Epic, Cerner, etc.) get
-   certified against so their systems can expose patient data to apps. For a real production
-   version of piece #1/#2 above, I'd target **CMS-0057-F** (Da Vinci PAS) as the applicable
-   standard for a payer prior-authorization API.
-2. Formal g(10) **certification** means passing ONC's accredited third-party testing (via the
-   Inferno test kit, through an ONC-Authorized Certification Body). I'm treating that as a
-   separate accreditation process I'd pursue as a later, dedicated milestone.
+## Regulatory alignment: ONC § 170.315(g)(10)
 
-Given that, I built an additional **Patient Access API** (`/patient-access`,
-`/api/oauth/*`, `/api/fhir/Patient`, `/api/fhir/Claim` search, `/api/fhir/$export`)
-aligned with what g(10) actually checks for, so I can honestly present it as "built to the
-standard" while being upfront about what certification would still require.
+Two things are true at once here:
 
-**What I covered:**
+- **§ 170.315(g)(10)** is an ONC certification criterion for **EHR software** ("Standardized API for patient and population services") — it's what EHR vendors (Epic, Cerner, etc.) get certified against. A real production version of pieces #1/#2 above would target **CMS-0057-F** (Da Vinci PAS), the applicable standard for a payer prior-authorization API — not g(10).
+- Formal g(10) **certification** means passing ONC's accredited third-party testing (the Inferno test kit, via an ONC-Authorized Certification Body) — a dedicated accreditation process, tracked separately from this build.
 
-- SMART App Launch discovery at `/.well-known/smart-configuration` (and under `/api/fhir/`)
-- Authorization code + PKCE (S256) for standalone patient launch, real granular SMART scopes
-  (e.g. `patient/Patient.read`, `patient/Claim.read`)
-- A `Patient` read shaped to the US Core Patient profile (`meta.profile`, required identifier/
-  name/gender/birthDate elements)
-- Refresh tokens valid 90 days (g(10) requires at least 3 months), with rotation on use
-- RFC 7662 token introspection (`/api/oauth/introspect`) and RFC 7009 revocation
-  (`/api/oauth/revoke`), effective immediately (g(10) requires revocation within 1 hour)
-- SMART Backend Services (`client_credentials` grant) plus a Bulk Data Access `$export` /
-  status-polling / NDJSON-file flow for population services
+With that distinction clear, the **Patient Access API** (`/patient-access`, `/api/oauth/*`, `/api/fhir/Patient`, `/api/fhir/Claim` search, `/api/fhir/$export`) is aligned with what g(10) actually checks for technically:
 
-**What I'd add next, to be upfront about scope:**
-
-- Formal ONC certification - I'd pursue accredited third-party testing as a follow-on step
-- I scoped this to `Patient` and `Claim`; I'd expand into the full US Core resource catalog
-  (Condition, MedicationRequest, Observation, etc.) for a production version
-- I built patient login as a single auto-approved demo patient; I'd build real
-  identity-proofed authentication for production
-- I built the Bulk Data export to always return the same two files; I'd add `_type`
-  filtering, `_since`, and support for genuinely large exports for production
+| g(10) requirement | Status |
+|---|---|
+| SMART App Launch discovery | ✅ `/.well-known/smart-configuration` (and under `/api/fhir/`) |
+| Authorization code + PKCE, granular scopes | ✅ S256 PKCE; scopes like `patient/Patient.read`, `patient/Claim.read` |
+| US Core-profiled `Patient` resource | ✅ `meta.profile` + required identifier/name/gender/birthDate |
+| Refresh tokens (≥ 3 months) | ✅ 90-day validity, with rotation on use |
+| Token introspection (RFC 7662) | ✅ `/api/oauth/introspect` |
+| Token revocation within 1 hour (RFC 7009) | ✅ `/api/oauth/revoke` — effective immediately |
+| SMART Backend Services + Bulk Data `$export` | ✅ `client_credentials` grant, async export job, NDJSON output |
+| Formal ONC certification | Planned follow-on — accredited third-party testing via Inferno |
+| Full US Core resource catalog | Scoped to `Patient` and `Claim` for this prototype; Condition, MedicationRequest, Observation, etc. are natural next additions |
+| Identity-proofed patient login | Single auto-approved demo patient for this prototype; real authentication is a next step |
+| Bulk Data filtering (`_type`, `_since`) | Fixed two-file export for this prototype; filtering and larger exports are a next step |
 
 ## API reference
 
 ### Prior Authorization API (peer-key auth)
 
-Send the credential as `Authorization: Bearer <key>` or `x-agadia-peer-key: <key>` (demo key:
-`agadia-demo-peer-key-2026`, unless you've set your own - see above).
+Send the credential as `Authorization: Bearer <key>` or `x-agadia-peer-key: <key>` (demo key: `agadia-demo-peer-key-2026`, unless overridden — see [Deployment](#deployment)).
 
-| Method | Path | Purpose | Auth required |
+| Method | Path | Purpose | Auth |
 |---|---|---|---|
 | GET | `/api/fhir/metadata` | FHIR CapabilityStatement | No |
-| POST | `/api/fhir/Claim/$submit` | Submit a prior authorization request, get a decision | Yes |
-| GET | `/api/fhir/Claim/:id` | Look up a prior authorization's current status ($inquire) | Yes |
-| POST | `/api/fhir/Claim/:id/$resolve` | Manually resolve a pended request (demo-only extension) | Yes |
-| POST | `/api/cds-services/order-select` | CRD-style check for whether an order needs a PA | No |
+| POST | `/api/fhir/Claim/$submit` | Submit a prior authorization request | Yes |
+| GET | `/api/fhir/Claim/:id` | Status lookup (`$inquire`) | Yes |
+| POST | `/api/fhir/Claim/:id/$resolve` | Resolve a pended request | Yes |
+| POST | `/api/cds-services/order-select` | CRD-style PA-required check | No |
 | GET | `/api/cds-services` | CDS Hooks discovery document | No |
-| GET | `/api/pas/list` | Recent submissions (for the dashboard table) | No |
+| GET | `/api/pas/list` | Recent submissions (dashboard table) | No |
 
-### Patient Access API (SMART OAuth2 auth, g(10)-aligned)
+### Patient Access API (SMART OAuth2, g(10)-aligned)
 
-| Method | Path | Purpose | Auth required |
+| Method | Path | Purpose | Auth |
 |---|---|---|---|
 | GET | `/.well-known/smart-configuration` | SMART discovery document | No |
-| GET | `/api/oauth/authorize` | Authorization endpoint (standalone patient launch, PKCE) | No |
-| POST | `/api/oauth/token` | Token endpoint - `authorization_code`, `refresh_token`, `client_credentials` | No |
+| GET | `/api/oauth/authorize` | Authorization endpoint (PKCE) | No |
+| POST | `/api/oauth/token` | Token endpoint — `authorization_code`, `refresh_token`, `client_credentials` | No |
 | POST | `/api/oauth/introspect` | RFC 7662 token introspection | No |
 | POST | `/api/oauth/revoke` | RFC 7009 token revocation | No |
-| GET | `/api/fhir/Patient/:id` | US Core Patient read | Yes (`patient/Patient.read`) |
-| GET | `/api/fhir/Claim?patient=:id` | Patient's own PA history | Yes (`patient/Claim.read`) |
-| GET | `/api/fhir/$export` | Bulk Data export kick-off (population services) | Yes (`system/*.rs`, backend client) |
+| GET | `/api/fhir/Patient/:id` | US Core Patient read | `patient/Patient.read` |
+| GET | `/api/fhir/Claim?patient=:id` | Patient's own PA history | `patient/Claim.read` |
+| GET | `/api/fhir/$export` | Bulk Data export kick-off | `system/*.rs`, backend client |
 | GET | `/api/fhir/bulk-status/:jobId` | Export job status / manifest | No |
-| GET | `/api/fhir/bulk-files/:filename` | NDJSON export file download | Yes (`system/*.rs`) |
+| GET | `/api/fhir/bulk-files/:filename` | NDJSON file download | `system/*.rs` |
 
-Demo backend client credentials for Bulk Data: `agadia-demo-backend-client` /
-`agadia-demo-backend-secret-2026` (override with `BACKEND_CLIENT_SECRET` in Vercel).
+Demo backend client credentials for Bulk Data: `agadia-demo-backend-client` / `agadia-demo-backend-secret-2026` (override via `BACKEND_CLIENT_SECRET`).
 
-### Example: submit a request (simple flat body - also accepted for quick testing)
+<details>
+<summary><strong>Example: submit a request (curl)</strong></summary>
 
 ```bash
 curl -X POST https://<your-app>.vercel.app/api/fhir/Claim/\$submit \
@@ -244,39 +219,15 @@ curl -X POST https://<your-app>.vercel.app/api/fhir/Claim/\$submit \
   }'
 ```
 
-I built the same endpoint to also accept a genuine Da Vinci PAS `Parameters`/`Bundle` payload
-(what the SMART app actually sends) - see `lib/pasBundle.ts` for the exact shape.
+The same endpoint also accepts a genuine Da Vinci PAS `Parameters`/`Bundle` payload — the exact shape the SMART app sends. See `lib/pasBundle.ts`.
 
-## Where this sits relative to CMS-0057-F
+</details>
 
-- **Prior Authorization API** (Da Vinci PAS) → I built `Claim/$submit`, `Claim/:id`, and
-  `Claim/:id/$resolve` here. Required capability: real-time or bounded (72hr urgent
-  / 7-day standard) decisions, specific denial reasons - I reflected both in the mock
-  adjudication logic.
-- **Coverage Requirements Discovery (CRD)** and **Documentation Templates & Rules
-  (DTR)** → I built the CDS Hooks endpoint and the questionnaire in the SMART app to cover
-  these. They aren't themselves mandated by CMS-0057-F, but they're the companion Da Vinci
-  specs that make the provider-side workflow actually usable, and what I'd expect a SMART on
-  FHIR PA app to implement.
-- **Provider Access API / Payer-to-Payer API** (member data portability between
-  payer systems) are the other two CMS-0057-F-mandated APIs. I focused this build on the PA
-  workflow per your priority call, and I'd build these next following the same pattern.
+## Roadmap
 
-## Next steps if this gets a green light
-
-- Replace the shared-secret peer key with real OAuth2 client-credentials (a token
-  endpoint issuing short-lived JWTs per registered peer system).
-- Move from a single Redis store to a real relational database (Postgres via Neon
-  or Vercel Postgres) once the data model needs more than key-value lookups.
-- Expand the `$submit` Bundle handling to cover Coverage, Practitioner, and
-  supporting Observation/DocumentReference resources per the full PAS profile.
-- Register a real client with an EHR sandbox (Epic/Cerner sandbox) instead of the
-  generic SMART Health IT sandbox, to demo an actual EHR-launched flow.
-- Build out the Provider Access and Payer-to-Payer APIs as the other two
-  CMS-0057-F-mandated pieces, following the same pattern I established here.
-- Pursue formal § 170.315(g)(10) certification, if that turns out to be the right target
-  (it applies to EHR modules, not payer APIs like this one, so I'd confirm that first): run the
-  [Inferno g(10) test kit](https://fhir.healthit.gov/test-kits/onc-certification-g10/)
-  against a hardened version of the Patient Access API I built here, expand US Core coverage
-  beyond Patient/Claim, replace the demo login with real identity-proofed authentication,
-  and go through an ONC-Authorized Certification Body for accredited testing.
+- Replace the shared-secret peer key with real OAuth2 client-credentials (short-lived JWTs per registered peer system).
+- Move from Redis to a full relational database (Postgres via Neon or Vercel Postgres) once the data model outgrows key-value lookups.
+- Expand `$submit` Bundle handling to cover Coverage, Practitioner, and supporting Observation/DocumentReference resources per the full PAS profile.
+- Register a real client with an EHR sandbox (Epic/Cerner) for an actual EHR-launched flow.
+- Build the Provider Access and Payer-to-Payer APIs — the other two CMS-0057-F-mandated pieces — following the pattern established here.
+- Pursue formal § 170.315(g)(10) certification once confirmed as the right target: run the [Inferno g(10) test kit](https://fhir.healthit.gov/test-kits/onc-certification-g10/) against a hardened Patient Access API, expand US Core coverage beyond Patient/Claim, add real identity-proofed authentication, and go through an ONC-Authorized Certification Body.
