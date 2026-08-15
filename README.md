@@ -50,7 +50,7 @@ A PA submitted through the Provider App is retrievable moments later through the
 | FHIR resources & operations | `$submit`, `$inquire`, CapabilityStatement follow the real specs; `$submit` takes a genuine `Parameters` → `Bundle` payload. | None |
 | Peer authentication | Gated by credential (`x-agadia-peer-key` / `Authorization: Bearer`). | Shared secret, stand-in for OAuth2 client-credentials. |
 | Adjudication | Real rules engine; pended cases resolve through a second API call. | Three predictable outcomes, not a full clinical review system. |
-| Persistence | Redis when configured. | In-memory fallback for local development. |
+| Persistence | Redis (Upstash), connected in production; verified writing real records. | In-memory fallback, used only when running locally without Redis env vars set. |
 | SMART App Launch (Provider App) | Real OAuth2 + PKCE against the public SMART Health IT sandbox. | "Skip to demo mode" available, same workflow, mock patient. |
 | Patient Access OAuth2 server | From-scratch, fully enforced: auth code, PKCE, tokens, introspection, revocation. | Patient login auto-approves a single demo patient. |
 
