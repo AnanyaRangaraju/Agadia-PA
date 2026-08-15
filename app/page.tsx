@@ -80,6 +80,35 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-3">
+          <h2 className="font-semibold text-[#26364D]">3. Patient Access API (g(10)-aligned)</h2>
+          <p className="text-sm text-[#5B6B84]">
+            A separate SMART on FHIR OAuth2 surface, built to align with the technical
+            requirements of ONC &sect; 170.315(g)(10): granular scopes, refresh tokens, token
+            introspection/revocation, a US Core-profiled Patient read, and a Bulk Data
+            <code className="mx-1">$export</code> for population services.
+          </p>
+          <div className="flex gap-3">
+            <Link
+              href="/patient-access"
+              className="bg-[#EDF1F6] hover:bg-[#E1E7EF] transition rounded-lg px-4 py-2 text-sm font-semibold text-[#26364D]"
+            >
+              Try the Patient Access demo
+            </Link>
+            <Link
+              href="/.well-known/smart-configuration"
+              className="bg-[#EDF1F6] hover:bg-[#E1E7EF] transition rounded-lg px-4 py-2 text-sm font-semibold text-[#26364D]"
+            >
+              View discovery document
+            </Link>
+          </div>
+          <p className="text-xs text-[#8494AC]">
+            Built to align with g(10)&rsquo;s technical requirements - not formally ONC-certified,
+            since certification requires accredited third-party testing that&rsquo;s out of scope
+            for a prototype. See the README for exactly what is and isn&rsquo;t covered.
+          </p>
+        </section>
+
         <section className="bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-2 text-sm text-[#5B6B84]">
           <h2 className="font-semibold text-[#26364D]">What this maps to</h2>
           <p>
@@ -89,7 +118,9 @@ export default function Home() {
             Requirements Discovery (CRD) and Documentation Templates and Rules (DTR) pieces are
             companion Da Vinci Burden Reduction specs that let a provider&rsquo;s EHR check PA
             requirements and auto-populate the request at the point of ordering - this prototype
-            wires up a simplified version of that full loop.
+            wires up a simplified version of that full loop. The Patient Access API above is a
+            separate, additional piece aligned with <span className="text-[#2153A5] font-semibold">ONC &sect; 170.315(g)(10)</span>,
+            the EHR-certification standard for patient- and population-level FHIR access.
           </p>
         </section>
       </div>

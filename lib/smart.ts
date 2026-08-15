@@ -16,6 +16,7 @@ export interface SmartSession {
   tokenEndpoint: string;
   authorizationEndpoint: string;
   accessToken?: string;
+  refreshToken?: string;
   patient?: string;
   encounter?: string;
   codeVerifier?: string;
@@ -139,8 +140,38 @@ export async function exchangeCodeForToken(params: {
   const updated: SmartSession = {
     ...session,
     accessToken: token.access_token,
+    refreshToken: token.refresh_token || session.refreshToken,
     patient: token.patient,
     encounter: token.encounter,
+  };
+  saveSession(updated);
+  return updated;
+}
+
+/** Exchanges a stored refresh token for a new access token (and, if rotated, a new refresh token). */
+export async function refreshAccessToken(): Promise<SmartSession> {
+  const session = loadSession();
+  if (!session?.refreshToken) throw new Error("No refresh token in session");
+
+  const body = new URLSearchParams({
+    grant_type: "refresh_token",
+    refresh_token: session.refreshToken,
+  });
+
+  const res = await fetch(session.tokenEndpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Refresh failed: ${res.status} ${text}`);
+  }
+  const token = await res.json();
+  const updated: SmartSession = {
+    ...session,
+    accessToken: token.access_token,
+    refreshToken: token.refresh_token || session.refreshToken,
   };
   saveSession(updated);
   return updated;
