@@ -13,7 +13,6 @@
 - [Overview](#overview)
 - [Architecture](#architecture)
 - [What's real vs. simplified](#whats-real-vs-simplified)
-- [Demo script](#demo-script)
 - [Regulatory alignment: CMS-0057-F](#regulatory-alignment-cms-0057-f)
 - [Regulatory alignment: ONC § 170.315(g)(10)](#regulatory-alignment-onc--170315g10)
 - [Roadmap](#roadmap)
@@ -67,18 +66,6 @@ A prior authorization submitted through the Provider App is retrievable moments 
 | Persistence | Records persist to Redis when configured. | Falls back to in-memory storage without Redis for local development. |
 | SMART App Launch (Provider App) | Real, spec-compliant OAuth2 + PKCE against the public SMART Health IT sandbox. | "Skip to demo mode" available if the external sandbox is slow, same workflow, mock patient. |
 | Patient Access OAuth2 server | A genuine, from-scratch implementation: authorization code, PKCE, access/refresh tokens, introspection, and revocation are all actually enforced, not mocked. | Patient login auto-approves a single demo patient rather than a real identity-proofed login. |
-
-## Demo script
-
-1. Open the deployed URL, walk through the three pieces on the landing page.
-2. **"Launch via SMART sandbox"**: a real SMART App Launch (patient picker on the SMART Health IT sandbox) leads to the provider dashboard with real FHIR patient context. ("Skip to demo mode" runs the identical workflow with a mock patient if the sandbox is slow.)
-3. **"Run CRD Check"**: the Coverage Requirements Discovery card that would fire automatically in a real EHR at order time.
-4. Review the DTR questionnaire (pre-filled with a realistic biologic PA scenario), then **Submit Prior Authorization Request**.
-5. The real-time decision appears (approved). Optionally:
-   - Flip "Step therapy tried & failed" and "Prior therapy documented" to **No**, then resubmit to show the automatic denial path, complete with a specific denial reason (a CMS-0057-F requirement).
-   - Shorten the clinical rationale to trigger a **pended** result, then **"Resolve → Approved"** to show the full lifecycle completing.
-6. **Recent Prior Authorization Submissions** shows multiple requests processed in real time.
-7. **For the g(10) conversation specifically:** open `/patient-access`, then **"Authorize the demo patient app"**, approve on the consent screen, and land back with a real US Core `Patient` resource and the patient's PA history, pulled through actually-issued tokens. **"Introspect current token"** shows it's server-validated; **"Revoke access"** shows it stop working immediately afterward, the exact behavior g(10) requires.
 
 ## Regulatory alignment: CMS-0057-F
 
