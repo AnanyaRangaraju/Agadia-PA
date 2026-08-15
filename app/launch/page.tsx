@@ -45,41 +45,41 @@ function LaunchInner() {
 
   if (needsLauncher) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100 p-8">
+      <main className="min-h-screen flex items-center justify-center bg-[#F7F9FC] text-[#26364D] p-8">
         <div className="max-w-lg space-y-4">
           <h1 className="text-xl font-semibold">One extra step for the SMART sandbox</h1>
-          <p className="text-slate-400 text-sm">
+          <p className="text-[#5B6B84] text-sm">
             The SMART Health IT sandbox needs to be configured with this app&rsquo;s launch URL
             through its own launcher page first (it generates the patient-context URL for us).
             This only needs setting up once — after that, use the link it gives you.
           </p>
-          <ol className="text-sm text-slate-300 space-y-2 list-decimal list-inside">
+          <ol className="text-sm text-[#3B4D69] space-y-2 list-decimal list-inside">
             <li>
               Open{" "}
               <a
                 href="https://launch.smarthealthit.org/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-emerald-400 underline underline-offset-2"
+                className="text-[#2153A5] underline underline-offset-2"
               >
                 launch.smarthealthit.org
               </a>{" "}
               in a new tab.
             </li>
             <li>
-              Set <span className="font-mono text-xs bg-slate-900 px-1 py-0.5 rounded">App&rsquo;s Launch URL</span> to:
-              <div className="font-mono text-xs bg-slate-900 border border-slate-800 rounded px-2 py-1.5 mt-1 break-all">
+              Set <span className="font-mono text-xs bg-[#F1F4F9] px-1 py-0.5 rounded">App&rsquo;s Launch URL</span> to:
+              <div className="font-mono text-xs bg-[#F1F4F9] border border-[#E1E7EF] rounded px-2 py-1.5 mt-1 break-all">
                 {appUrl}/launch
               </div>
             </li>
             <li>
-              Choose launch type <span className="text-slate-100">Provider EHR Launch</span>, pick any
-              patient, and click <span className="text-slate-100">Launch</span>.
+              Choose launch type <span className="text-[#26364D]">Provider EHR Launch</span>, pick any
+              patient, and click <span className="text-[#26364D]">Launch</span>.
             </li>
           </ol>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[#8494AC]">
             Prefer not to deal with an external sandbox right now?{" "}
-            <a href="/dashboard" className="text-emerald-400 underline underline-offset-2">
+            <a href="/dashboard" className="text-[#2153A5] underline underline-offset-2">
               Open the Provider App in demo mode instead
             </a>{" "}
             — identical workflow, no external dependency.
@@ -90,21 +90,21 @@ function LaunchInner() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100 p-8">
+    <main className="min-h-screen flex items-center justify-center bg-[#F7F9FC] text-[#26364D] p-8">
       <div className="max-w-md text-center space-y-4">
         <h1 className="text-xl font-semibold">Agadia Hub Services — Prior Auth App</h1>
         {error ? (
-          <div className="bg-red-950 border border-red-800 rounded-lg p-4 text-red-200 text-sm text-left">
+          <div className="bg-[#FCEBEA] border border-[#F1B9B4] rounded-lg p-4 text-[#9A2A22] text-sm text-left">
             <p className="font-semibold mb-1">Launch failed</p>
             <p>{error}</p>
             <p className="mt-2">
-              <a href="/dashboard" className="text-emerald-400 underline underline-offset-2">
+              <a href="/dashboard" className="text-[#2153A5] underline underline-offset-2">
                 Open the Provider App in demo mode instead →
               </a>
             </p>
           </div>
         ) : (
-          <p className="text-slate-400 text-sm">{status}</p>
+          <p className="text-[#5B6B84] text-sm">{status}</p>
         )}
       </div>
     </main>
@@ -115,7 +115,7 @@ export default function LaunchPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100">
+        <main className="min-h-screen flex items-center justify-center bg-[#F7F9FC] text-[#26364D]">
           Loading…
         </main>
       }

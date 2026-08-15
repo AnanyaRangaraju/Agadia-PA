@@ -1,20 +1,23 @@
 @import "tailwindcss";
 
+/* Agadia brand palette, sampled from agadia.com */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --agadia-navy: #3b4d69;
+  --agadia-navy-dark: #26364d;
+  --agadia-navy-darker: #1c2838;
+  --agadia-gold: #f8c92b;
+  --agadia-gold-dark: #e0b21c;
+  --agadia-blue: #2153a5;
+  --agadia-bg: #f7f9fc;
+  --agadia-card: #ffffff;
+  --agadia-border: #e1e7ef;
+  --background: var(--agadia-bg);
+  --foreground: var(--agadia-navy-dark);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {

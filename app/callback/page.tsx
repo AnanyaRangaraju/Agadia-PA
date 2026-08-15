@@ -35,21 +35,21 @@ function CallbackInner() {
   const error = syncError || asyncError;
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100 p-8">
+    <main className="min-h-screen flex items-center justify-center bg-[#F7F9FC] text-[#26364D] p-8">
       <div className="max-w-md text-center space-y-4">
         <h1 className="text-xl font-semibold">Completing sign-in…</h1>
         {error ? (
-          <div className="bg-red-950 border border-red-800 rounded-lg p-4 text-red-200 text-sm text-left">
+          <div className="bg-[#FCEBEA] border border-[#F1B9B4] rounded-lg p-4 text-[#9A2A22] text-sm text-left">
             <p className="font-semibold mb-1">Token exchange failed</p>
             <p>{error}</p>
             <p className="mt-2">
-              <a href="/dashboard" className="text-emerald-400 underline underline-offset-2">
+              <a href="/dashboard" className="text-[#2153A5] underline underline-offset-2">
                 Open the Provider App in demo mode instead →
               </a>
             </p>
           </div>
         ) : (
-          <p className="text-slate-400 text-sm">Exchanging authorization code for an access token…</p>
+          <p className="text-[#5B6B84] text-sm">Exchanging authorization code for an access token…</p>
         )}
       </div>
     </main>
@@ -60,7 +60,7 @@ export default function CallbackPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100">
+        <main className="min-h-screen flex items-center justify-center bg-[#F7F9FC] text-[#26364D]">
           Loading…
         </main>
       }

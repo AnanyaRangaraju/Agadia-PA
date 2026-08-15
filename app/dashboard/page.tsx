@@ -200,118 +200,121 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-10">
-      <div className="max-w-5xl mx-auto space-y-8">
-        <header className="space-y-1">
-          <p className="text-sm uppercase tracking-wide text-emerald-400 font-semibold">
+    <main className="min-h-screen bg-[#F7F9FC] text-[#26364D]">
+      <div className="bg-[#3B4D69] text-white px-6 md:px-10 py-6">
+        <div className="max-w-5xl mx-auto space-y-1">
+          <p className="flex items-center gap-2 text-sm uppercase tracking-wide text-[#F8C92B] font-bold">
+            <span className="inline-block w-4 h-[3px] bg-[#F8C92B]" />
             Agadia Hub Services — Prototype
           </p>
           <h1 className="text-2xl md:text-3xl font-bold">Provider Prior Authorization Workspace</h1>
-          <p className="text-slate-400 text-sm max-w-2xl">
+          <p className="text-[#C6D0DE] text-sm max-w-2xl">
             SMART on FHIR app for real-time specialty drug prior authorization, aligned with the
             CMS-0057-F Prior Authorization API (Da Vinci PAS) and Coverage Requirements Discovery (CRD).
           </p>
-        </header>
+        </div>
+      </div>
 
+      <div className="max-w-5xl mx-auto space-y-8 p-6 md:p-10">
         <section className="grid md:grid-cols-3 gap-4">
-          <div className="md:col-span-1 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-            <h2 className="font-semibold text-slate-200">Patient Context</h2>
+          <div className="md:col-span-1 bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-3">
+            <h2 className="font-semibold text-[#26364D]">Patient Context</h2>
             {loadingPatient ? (
-              <p className="text-slate-400 text-sm">Loading patient…</p>
+              <p className="text-[#5B6B84] text-sm">Loading patient…</p>
             ) : (
-              <div className="text-sm space-y-1 text-slate-300">
-                <p><span className="text-slate-500">Name:</span> {patient?.name}</p>
-                <p><span className="text-slate-500">DOB:</span> {patient?.birthDate || "—"}</p>
-                <p><span className="text-slate-500">Gender:</span> {patient?.gender || "—"}</p>
-                <p><span className="text-slate-500">Patient ID:</span> {patient?.id}</p>
+              <div className="text-sm space-y-1 text-[#3B4D69]">
+                <p><span className="text-[#8494AC]">Name:</span> {patient?.name}</p>
+                <p><span className="text-[#8494AC]">DOB:</span> {patient?.birthDate || "—"}</p>
+                <p><span className="text-[#8494AC]">Gender:</span> {patient?.gender || "—"}</p>
+                <p><span className="text-[#8494AC]">Patient ID:</span> {patient?.id}</p>
               </div>
             )}
             {patientError && (
-              <p className="text-xs text-amber-400">
+              <p className="text-xs text-[#B07600]">
                 Live SMART fetch unavailable ({patientError}) — showing demo patient instead.
               </p>
             )}
             {!session?.accessToken && (
               <a
                 href="/launch"
-                className="inline-block text-xs mt-2 text-emerald-400 underline underline-offset-2"
+                className="inline-block text-xs mt-2 text-[#2153A5] underline underline-offset-2"
               >
                 Launch via SMART sandbox instead →
               </a>
             )}
           </div>
 
-          <div className="md:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-            <h2 className="font-semibold text-slate-200">1. Coverage Requirements Discovery (CRD)</h2>
-            <p className="text-sm text-slate-400">
+          <div className="md:col-span-2 bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-3">
+            <h2 className="font-semibold text-[#26364D]">1. Coverage Requirements Discovery (CRD)</h2>
+            <p className="text-sm text-[#5B6B84]">
               Simulates the CDS Hooks call an EHR fires at order time to check whether this order needs a PA.
             </p>
             <button
               onClick={runCrdCheck}
-              className="bg-slate-800 hover:bg-slate-700 transition rounded-lg px-4 py-2 text-sm font-medium"
+              className="bg-[#EDF1F6] hover:bg-[#E1E7EF] transition rounded-lg px-4 py-2 text-sm font-medium text-[#26364D]"
             >
               Run CRD Check
             </button>
             {crdChecked && (
-              <div className="bg-amber-950 border border-amber-800 text-amber-200 text-sm rounded-lg p-3 mt-2">
+              <div className="bg-[#FFF8E6] border border-[#F3DB92] text-[#8A6600] text-sm rounded-lg p-3 mt-2">
                 {crdCard}
               </div>
             )}
           </div>
         </section>
 
-        <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-          <h2 className="font-semibold text-slate-200">2. Documentation Templates &amp; Rules (DTR)</h2>
-          <p className="text-sm text-slate-400">
+        <section className="bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-4">
+          <h2 className="font-semibold text-[#26364D]">2. Documentation Templates &amp; Rules (DTR)</h2>
+          <p className="text-sm text-[#5B6B84]">
             Auto-populated PA questionnaire — in production this pulls answers from the chart via FHIR;
             here they&rsquo;re editable for the demo.
           </p>
 
           <div className="grid md:grid-cols-2 gap-4">
             <label className="text-sm space-y-1">
-              <span className="text-slate-400">Item / drug requested</span>
+              <span className="text-[#5B6B84]">Item / drug requested</span>
               <input
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                className="w-full bg-white border border-[#CBD5E3] rounded-lg px-3 py-2 text-[#26364D] focus:outline-none focus:ring-2 focus:ring-[#2153A5]/30 focus:border-[#2153A5]"
                 value={form.itemRequested}
                 onChange={(e) => setForm({ ...form, itemRequested: e.target.value })}
               />
             </label>
             <label className="text-sm space-y-1">
-              <span className="text-slate-400">NDC / CPT / HCPCS code</span>
+              <span className="text-[#5B6B84]">NDC / CPT / HCPCS code</span>
               <input
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                className="w-full bg-white border border-[#CBD5E3] rounded-lg px-3 py-2 text-[#26364D] focus:outline-none focus:ring-2 focus:ring-[#2153A5]/30 focus:border-[#2153A5]"
                 value={form.ndcOrCpt}
                 onChange={(e) => setForm({ ...form, ndcOrCpt: e.target.value })}
               />
             </label>
             <label className="text-sm space-y-1">
-              <span className="text-slate-400">Diagnosis code (ICD-10)</span>
+              <span className="text-[#5B6B84]">Diagnosis code (ICD-10)</span>
               <input
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                className="w-full bg-white border border-[#CBD5E3] rounded-lg px-3 py-2 text-[#26364D] focus:outline-none focus:ring-2 focus:ring-[#2153A5]/30 focus:border-[#2153A5]"
                 value={form.diagnosisCode}
                 onChange={(e) => setForm({ ...form, diagnosisCode: e.target.value })}
               />
             </label>
             <label className="text-sm space-y-1">
-              <span className="text-slate-400">Diagnosis description</span>
+              <span className="text-[#5B6B84]">Diagnosis description</span>
               <input
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                className="w-full bg-white border border-[#CBD5E3] rounded-lg px-3 py-2 text-[#26364D] focus:outline-none focus:ring-2 focus:ring-[#2153A5]/30 focus:border-[#2153A5]"
                 value={form.diagnosisText}
                 onChange={(e) => setForm({ ...form, diagnosisText: e.target.value })}
               />
             </label>
             <label className="text-sm space-y-1">
-              <span className="text-slate-400">Quantity</span>
+              <span className="text-[#5B6B84]">Quantity</span>
               <input
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                className="w-full bg-white border border-[#CBD5E3] rounded-lg px-3 py-2 text-[#26364D] focus:outline-none focus:ring-2 focus:ring-[#2153A5]/30 focus:border-[#2153A5]"
                 value={form.quantity}
                 onChange={(e) => setForm({ ...form, quantity: e.target.value })}
               />
             </label>
             <label className="text-sm space-y-1">
-              <span className="text-slate-400">Step therapy tried &amp; failed?</span>
+              <span className="text-[#5B6B84]">Step therapy tried &amp; failed?</span>
               <select
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                className="w-full bg-white border border-[#CBD5E3] rounded-lg px-3 py-2 text-[#26364D] focus:outline-none focus:ring-2 focus:ring-[#2153A5]/30 focus:border-[#2153A5]"
                 value={form.stepTherapyTriedAndFailed}
                 onChange={(e) => setForm({ ...form, stepTherapyTriedAndFailed: e.target.value })}
               >
@@ -320,9 +323,9 @@ export default function DashboardPage() {
               </select>
             </label>
             <label className="text-sm space-y-1">
-              <span className="text-slate-400">Prior therapy documented in chart?</span>
+              <span className="text-[#5B6B84]">Prior therapy documented in chart?</span>
               <select
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                className="w-full bg-white border border-[#CBD5E3] rounded-lg px-3 py-2 text-[#26364D] focus:outline-none focus:ring-2 focus:ring-[#2153A5]/30 focus:border-[#2153A5]"
                 value={form.priorTherapyDocumented}
                 onChange={(e) => setForm({ ...form, priorTherapyDocumented: e.target.value })}
               >
@@ -333,25 +336,25 @@ export default function DashboardPage() {
           </div>
 
           <label className="text-sm space-y-1 block">
-            <span className="text-slate-400">Clinical rationale</span>
+            <span className="text-[#5B6B84]">Clinical rationale</span>
             <textarea
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 min-h-[80px]"
+              className="w-full bg-white border border-[#CBD5E3] rounded-lg px-3 py-2 min-h-[80px] text-[#26364D] focus:outline-none focus:ring-2 focus:ring-[#2153A5]/30 focus:border-[#2153A5]"
               value={form.clinicalRationale}
               onChange={(e) => setForm({ ...form, clinicalRationale: e.target.value })}
             />
           </label>
 
           <div className="pt-2">
-            <h2 className="font-semibold text-slate-200 mb-2">3. Submit Prior Authorization (PAS $submit)</h2>
+            <h2 className="font-semibold text-[#26364D] mb-2">3. Submit Prior Authorization (PAS $submit)</h2>
             <button
               onClick={submitPriorAuth}
               disabled={submitting}
-              className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 transition rounded-lg px-5 py-2.5 text-sm font-semibold"
+              className="bg-[#F8C92B] hover:bg-[#e0b21c] disabled:opacity-50 transition rounded-lg px-5 py-2.5 text-sm font-semibold text-[#26364D]"
             >
               {submitting ? "Submitting…" : "Submit Prior Authorization Request"}
             </button>
             {submitError && (
-              <p className="text-sm text-red-400 mt-2">{submitError}</p>
+              <p className="text-sm text-[#B3261E] mt-2">{submitError}</p>
             )}
           </div>
 
@@ -359,10 +362,10 @@ export default function DashboardPage() {
             <div
               className={`rounded-lg p-4 mt-3 border text-sm space-y-1 ${
                 result.status === "approved"
-                  ? "bg-emerald-950 border-emerald-800 text-emerald-200"
+                  ? "bg-[#EAF7EE] border-[#B7E3C3] text-[#1E6B37]"
                   : result.status === "denied"
-                  ? "bg-red-950 border-red-800 text-red-200"
-                  : "bg-amber-950 border-amber-800 text-amber-200"
+                  ? "bg-[#FCEBEA] border-[#F1B9B4] text-[#9A2A22]"
+                  : "bg-[#FFF8E6] border-[#F3DB92] text-[#8A6600]"
               }`}
             >
               <p className="font-semibold uppercase tracking-wide text-xs">
@@ -383,13 +386,13 @@ export default function DashboardPage() {
                     <span className="text-xs opacity-70">Simulate reviewer decision:</span>
                     <button
                       onClick={() => resolvePendedCase("approved")}
-                      className="text-xs bg-emerald-700 hover:bg-emerald-600 rounded px-2 py-1"
+                      className="text-xs bg-[#2E8B4F] hover:bg-[#257240] text-white rounded px-2 py-1"
                     >
                       Resolve → Approved
                     </button>
                     <button
                       onClick={() => resolvePendedCase("denied")}
-                      className="text-xs bg-red-800 hover:bg-red-700 rounded px-2 py-1"
+                      className="text-xs bg-[#B3261E] hover:bg-[#95201A] text-white rounded px-2 py-1"
                     >
                       Resolve → Denied
                     </button>
@@ -400,14 +403,14 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-          <h2 className="font-semibold text-slate-200">Recent Prior Authorization Submissions</h2>
+        <section className="bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-3">
+          <h2 className="font-semibold text-[#26364D]">Recent Prior Authorization Submissions</h2>
           {history.length === 0 ? (
-            <p className="text-sm text-slate-500">No submissions yet.</p>
+            <p className="text-sm text-[#8494AC]">No submissions yet.</p>
           ) : (
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-slate-500 border-b border-slate-800">
+                <tr className="text-left text-[#8494AC] border-b border-[#E1E7EF]">
                   <th className="py-1 pr-4">ID</th>
                   <th className="py-1 pr-4">Patient</th>
                   <th className="py-1 pr-4">Item</th>
@@ -417,12 +420,12 @@ export default function DashboardPage() {
               </thead>
               <tbody>
                 {history.map((h) => (
-                  <tr key={h.id} className="border-b border-slate-900">
-                    <td className="py-1 pr-4 font-mono text-xs">{h.id}</td>
+                  <tr key={h.id} className="border-b border-[#EDF1F6]">
+                    <td className="py-1 pr-4 font-mono text-xs text-[#3B4D69]">{h.id}</td>
                     <td className="py-1 pr-4">{h.patientName}</td>
                     <td className="py-1 pr-4">{h.itemRequested}</td>
                     <td className="py-1 pr-4 capitalize">{h.status}</td>
-                    <td className="py-1 pr-4 text-slate-500">
+                    <td className="py-1 pr-4 text-[#8494AC]">
                       {new Date(h.createdAt).toLocaleTimeString()}
                     </td>
                   </tr>

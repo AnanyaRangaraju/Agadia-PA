@@ -2,16 +2,17 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-10">
+    <main className="min-h-screen bg-[#F7F9FC] text-[#26364D] p-6 md:p-10">
       <div className="max-w-3xl mx-auto space-y-8">
         <header className="space-y-2">
-          <p className="text-sm uppercase tracking-wide text-emerald-400 font-semibold">
+          <p className="flex items-center gap-2 text-sm uppercase tracking-wide text-[#26364D] font-bold">
+            <span className="inline-block w-4 h-[3px] bg-[#F8C92B]" />
             Prototype — Agadia Hub Services
           </p>
-          <h1 className="text-3xl font-bold">
+          <h1 className="text-3xl font-bold text-[#26364D]">
             Real-Time Prior Authorization: FHIR API + SMART on FHIR App
           </h1>
-          <p className="text-slate-400">
+          <p className="text-[#5B6B84]">
             A working end-to-end demo of the two CMS-0057-F–aligned pieces of the new
             specialty patient-access vertical: a Da Vinci PAS–style Prior Authorization
             API, and a SMART on FHIR app providers can launch to check requirements and
@@ -20,14 +21,14 @@ export default function Home() {
         </header>
 
         <section className="grid md:grid-cols-2 gap-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-            <h2 className="font-semibold">1. Prior Authorization API (Da Vinci PAS-style)</h2>
-            <p className="text-sm text-slate-400">
+          <div className="bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-3">
+            <h2 className="font-semibold text-[#26364D]">1. Prior Authorization API (Da Vinci PAS-style)</h2>
+            <p className="text-sm text-[#5B6B84]">
               A FHIR-shaped REST API implementing the core PAS operations peer systems
               (EHRs, other payers, pharmacy hubs) would call. Requires a peer credential —
               see the API reference in the README.
             </p>
-            <ul className="text-xs font-mono space-y-1 text-slate-400">
+            <ul className="text-xs font-mono space-y-1 text-[#5B6B84] bg-[#F1F4F9] border border-[#E1E7EF] rounded-lg p-3">
               <li>GET /api/fhir/metadata</li>
               <li>POST /api/fhir/Claim/$submit</li>
               <li>GET /api/fhir/Claim/:id</li>
@@ -36,15 +37,15 @@ export default function Home() {
             </ul>
             <Link
               href="/api/fhir/metadata"
-              className="inline-block bg-slate-800 hover:bg-slate-700 transition rounded-lg px-4 py-2 text-sm font-semibold"
+              className="inline-block bg-[#EDF1F6] hover:bg-[#E1E7EF] transition rounded-lg px-4 py-2 text-sm font-semibold text-[#26364D]"
             >
               View live CapabilityStatement
             </Link>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-            <h2 className="font-semibold">2. Provider App (SMART on FHIR)</h2>
-            <p className="text-sm text-slate-400">
+          <div className="bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-3">
+            <h2 className="font-semibold text-[#26364D]">2. Provider App (SMART on FHIR)</h2>
+            <p className="text-sm text-[#5B6B84]">
               Launches with patient context, runs a Coverage Requirements Discovery (CRD)
               check, fills out a DTR-style questionnaire, and submits the PA to the API
               on the left — this is the actual app screen providers would use.
@@ -52,18 +53,18 @@ export default function Home() {
             <div className="flex gap-3">
               <Link
                 href="/dashboard"
-                className="bg-emerald-600 hover:bg-emerald-500 transition rounded-lg px-4 py-2 text-sm font-semibold"
+                className="bg-[#F8C92B] hover:bg-[#e0b21c] transition rounded-lg px-4 py-2 text-sm font-semibold text-[#26364D]"
               >
                 Open the Provider App
               </Link>
               <Link
                 href="/launch"
-                className="bg-slate-800 hover:bg-slate-700 transition rounded-lg px-4 py-2 text-sm font-semibold"
+                className="bg-[#EDF1F6] hover:bg-[#E1E7EF] transition rounded-lg px-4 py-2 text-sm font-semibold text-[#26364D]"
               >
                 Launch via SMART sandbox
               </Link>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#8494AC]">
               &ldquo;Open the Provider App&rdquo; goes straight to the working app with a demo
               patient. &ldquo;Launch via SMART sandbox&rdquo; runs the real SMART on FHIR
               OAuth2 launch flow against a public FHIR sandbox first, then lands on the same app.
@@ -71,10 +72,10 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-2 text-sm text-slate-400">
-          <h2 className="font-semibold text-slate-200">What this maps to</h2>
+        <section className="bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-2 text-sm text-[#5B6B84]">
+          <h2 className="font-semibold text-[#26364D]">What this maps to</h2>
           <p>
-            <span className="text-slate-200">CMS-0057-F</span> requires impacted payers to expose a
+            <span className="text-[#2153A5] font-semibold">CMS-0057-F</span> requires impacted payers to expose a
             real-time Prior Authorization API (built on the Da Vinci PAS implementation guide),
             shorten decision timeframes, and provide specific denial reasons. The Coverage
             Requirements Discovery (CRD) and Documentation Templates and Rules (DTR) pieces are
