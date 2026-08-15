@@ -3,7 +3,7 @@ import { getRecord, saveRecord, resolvePended } from "@/lib/store";
 import { requirePeerAuth } from "@/lib/auth";
 
 // POST /api/fhir/Claim/:id/$resolve
-// Not a standard PAS operation name — this is a demo-only extension that simulates
+// Not a standard PAS operation name - this is a demo-only extension that simulates
 // a clinical pharmacist completing manual review on a "pended" request, so the
 // prototype can show the full lifecycle (pended -> approved/denied) instead of
 // leaving pended cases as a dead end.

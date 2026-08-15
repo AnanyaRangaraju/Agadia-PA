@@ -3,14 +3,14 @@ import { Redis } from "@upstash/redis";
 // Persistence layer for PAS (Prior Authorization Support) records.
 //
 // Vercel serverless functions do not reliably keep in-memory state between
-// invocations — a submit and a follow-up status check can land on different
+// invocations - a submit and a follow-up status check can land on different
 // warm instances. To make the demo (and any real use) safe, this uses Redis
 // (Vercel/Upstash "Storage" integration) when it's configured, and falls back
 // to an in-memory Map for local development without any storage set up.
 //
 // To enable: in the Vercel dashboard, Project -> Storage -> add a Redis
 // database (Upstash, via Marketplace). It auto-injects KV_REST_API_URL /
-// KV_REST_API_TOKEN or UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN —
+// KV_REST_API_TOKEN or UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN -
 // either naming works here.
 
 export type PasStatus = "pended" | "approved" | "denied" | "partial";
@@ -48,7 +48,7 @@ const redis =
 
 export const persistenceMode = redis ? "redis" : "in-memory (dev fallback)";
 
-// In-memory fallback store — process-local only, used when no Redis is configured.
+// In-memory fallback store - process-local only, used when no Redis is configured.
 const memRecords = new Map<string, PasRecord>();
 const memCounter = { value: 1000 };
 
@@ -150,7 +150,7 @@ export function adjudicate(input: {
   };
 }
 
-/** Manually resolve a pended record — simulates a clinical reviewer completing their review. */
+/** Manually resolve a pended record - simulates a clinical reviewer completing their review. */
 export function resolvePended(
   outcome: "approved" | "denied",
   note: string

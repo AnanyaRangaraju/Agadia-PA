@@ -11,7 +11,7 @@ import { DEMO_PEER_API_KEY } from "@/lib/peerKey";
 //
 // Set PEER_API_KEY in your Vercel project's environment variables for a
 // real deployment. A default demo key is used if it's not set, so local
-// dev and a fresh Vercel deploy work out of the box — swap it before
+// dev and a fresh Vercel deploy work out of the box - swap it before
 // this goes anywhere near real data.
 export function getConfiguredPeerKey() {
   return process.env.PEER_API_KEY || DEMO_PEER_API_KEY;

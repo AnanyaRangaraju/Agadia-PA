@@ -8,8 +8,8 @@ import { buildPasSubmitParameters, parsePasSubmitParameters, PasSubmitInput } fr
 //
 // Accepts EITHER:
 //   (a) a full spec-shaped Parameters resource wrapping a Bundle
-//       (Claim + Patient + QuestionnaireResponse) — what the SMART app sends, or
-//   (b) a flat convenience JSON body — handy for quick curl/Postman testing.
+//       (Claim + Patient + QuestionnaireResponse) - what the SMART app sends, or
+//   (b) a flat convenience JSON body - handy for quick curl/Postman testing.
 // Both produce the same real-time adjudication and a FHIR-shaped ClaimResponse.
 export async function POST(req: NextRequest) {
   const authError = requirePeerAuth(req);

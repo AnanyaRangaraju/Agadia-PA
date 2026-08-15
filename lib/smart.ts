@@ -113,7 +113,7 @@ export async function exchangeCodeForToken(params: {
   const session = loadSession();
   if (!session) throw new Error("No SMART session in progress");
   if (session.state !== params.state) {
-    throw new Error("State mismatch — possible CSRF, aborting token exchange");
+    throw new Error("State mismatch - possible CSRF, aborting token exchange");
   }
 
   const body = new URLSearchParams({

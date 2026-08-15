@@ -8,7 +8,7 @@ export async function GET() {
     services: [
       {
         hook: "order-select",
-        title: "Agadia Hub Services — Coverage Requirements Discovery",
+        title: "Agadia Hub Services - Coverage Requirements Discovery",
         description:
           "Checks whether a specialty medication order requires prior authorization, and if so, links out to the SMART on FHIR DTR/PAS app to complete it.",
         id: "order-select",

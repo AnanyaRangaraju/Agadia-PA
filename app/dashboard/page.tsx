@@ -21,7 +21,7 @@ interface PasResult {
 
 const MOCK_PATIENT: PatientInfo = {
   id: "demo-patient-001",
-  name: "Jordan Alvarez (demo — no SMART session)",
+  name: "Jordan Alvarez (demo - no SMART session)",
   birthDate: "1985-03-12",
   gender: "unspecified",
 };
@@ -112,7 +112,7 @@ export default function DashboardPage() {
       const data = await res.json();
       setCrdCard(data?.cards?.[0]?.summary || "No prior authorization required.");
     } catch {
-      setCrdCard("Coverage Requirements Discovery service unavailable — proceeding assuming PA is required.");
+      setCrdCard("Coverage Requirements Discovery service unavailable - proceeding assuming PA is required.");
     }
   }
 
@@ -122,7 +122,7 @@ export default function DashboardPage() {
     setResult(null);
     try {
       // Build a real Da Vinci PAS $submit payload (Parameters wrapping a Bundle of
-      // Claim + Patient + QuestionnaireResponse) — this app acts as a peer system
+      // Claim + Patient + QuestionnaireResponse) - this app acts as a peer system
       // authenticating to the PAS API with a shared credential, same shape as a
       // real EHR or pharmacy hub would.
       const pasParameters = buildPasSubmitParameters(
@@ -205,7 +205,7 @@ export default function DashboardPage() {
         <div className="max-w-5xl mx-auto space-y-1">
           <p className="flex items-center gap-2 text-sm uppercase tracking-wide text-[#F8C92B] font-bold">
             <span className="inline-block w-4 h-[3px] bg-[#F8C92B]" />
-            Agadia Hub Services — Prototype
+            Agadia Hub Services - Prototype
           </p>
           <h1 className="text-2xl md:text-3xl font-bold">Provider Prior Authorization Workspace</h1>
           <p className="text-[#C6D0DE] text-sm max-w-2xl">
@@ -224,14 +224,14 @@ export default function DashboardPage() {
             ) : (
               <div className="text-sm space-y-1 text-[#3B4D69]">
                 <p><span className="text-[#8494AC]">Name:</span> {patient?.name}</p>
-                <p><span className="text-[#8494AC]">DOB:</span> {patient?.birthDate || "—"}</p>
-                <p><span className="text-[#8494AC]">Gender:</span> {patient?.gender || "—"}</p>
+                <p><span className="text-[#8494AC]">DOB:</span> {patient?.birthDate || "N/A"}</p>
+                <p><span className="text-[#8494AC]">Gender:</span> {patient?.gender || "N/A"}</p>
                 <p><span className="text-[#8494AC]">Patient ID:</span> {patient?.id}</p>
               </div>
             )}
             {patientError && (
               <p className="text-xs text-[#B07600]">
-                Live SMART fetch unavailable ({patientError}) — showing demo patient instead.
+                Live SMART fetch unavailable ({patientError}) - showing demo patient instead.
               </p>
             )}
             {!session?.accessToken && (
@@ -266,7 +266,7 @@ export default function DashboardPage() {
         <section className="bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-4">
           <h2 className="font-semibold text-[#26364D]">2. Documentation Templates &amp; Rules (DTR)</h2>
           <p className="text-sm text-[#5B6B84]">
-            Auto-populated PA questionnaire — in production this pulls answers from the chart via FHIR;
+            Auto-populated PA questionnaire - in production this pulls answers from the chart via FHIR;
             here they&rsquo;re editable for the demo.
           </p>
 

@@ -1,4 +1,4 @@
-// Builds and parses a Da Vinci PAS–shaped $submit payload.
+// Builds and parses a Da Vinci PAS-shaped $submit payload.
 //
 // Real spec: POST [base]/Claim/$submit with a Parameters resource whose
 // "resource" parameter is a Bundle (type=collection) containing, in order,

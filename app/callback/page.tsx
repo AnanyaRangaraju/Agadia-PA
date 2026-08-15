@@ -9,7 +9,7 @@ function CallbackInner() {
   const router = useRouter();
   const [asyncError, setAsyncError] = useState<string | null>(null);
 
-  // Derived synchronously from the URL — not effect state — so no setState-in-effect issue.
+  // Derived synchronously from the URL - not effect state - so no setState-in-effect issue.
   const code = searchParams.get("code");
   const state = searchParams.get("state");
   const oauthError = searchParams.get("error");

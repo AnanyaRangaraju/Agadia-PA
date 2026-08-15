@@ -5,7 +5,7 @@ import { requirePeerAuth } from "@/lib/auth";
 // GET /api/fhir/Claim/:id
 // Acts as the read-back / $inquire-equivalent status check: given a preauthorization
 // id issued by $submit, return the current ClaimResponse. Status can change over
-// time as clinical review completes — see the sibling $resolve route for pended cases.
+// time as clinical review completes - see the sibling $resolve route for pended cases.
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }

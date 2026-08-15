@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Agadia Hub Services — Prior Auth Prototype",
+  title: "Agadia Hub Services - Prior Auth Prototype",
   description: "SMART on FHIR + Da Vinci PAS prior authorization prototype",
 };
 

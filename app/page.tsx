@@ -7,14 +7,14 @@ export default function Home() {
         <header className="space-y-2">
           <p className="flex items-center gap-2 text-sm uppercase tracking-wide text-[#26364D] font-bold">
             <span className="inline-block w-4 h-[3px] bg-[#F8C92B]" />
-            Prototype — Agadia Hub Services
+            Prototype - Agadia Hub Services
           </p>
           <h1 className="text-3xl font-bold text-[#26364D]">
             Real-Time Prior Authorization: FHIR API + SMART on FHIR App
           </h1>
           <p className="text-[#5B6B84]">
-            A working end-to-end demo of the two CMS-0057-F–aligned pieces of the new
-            specialty patient-access vertical: a Da Vinci PAS–style Prior Authorization
+            A working end-to-end demo of the two CMS-0057-F-aligned pieces of the new
+            specialty patient-access vertical: a Da Vinci PAS-style Prior Authorization
             API, and a SMART on FHIR app providers can launch to check requirements and
             submit a request against it in real time.
           </p>
@@ -25,7 +25,7 @@ export default function Home() {
             <h2 className="font-semibold text-[#26364D]">1. Prior Authorization API (Da Vinci PAS-style)</h2>
             <p className="text-sm text-[#5B6B84]">
               A FHIR-shaped REST API implementing the core PAS operations peer systems
-              (EHRs, other payers, pharmacy hubs) would call. Requires a peer credential —
+              (EHRs, other payers, pharmacy hubs) would call. Requires a peer credential -
               see the API reference in the README.
             </p>
             <ul className="text-xs font-mono space-y-1 text-[#5B6B84] bg-[#F1F4F9] border border-[#E1E7EF] rounded-lg p-3">
@@ -48,7 +48,7 @@ export default function Home() {
             <p className="text-sm text-[#5B6B84]">
               Launches with patient context, runs a Coverage Requirements Discovery (CRD)
               check, fills out a DTR-style questionnaire, and submits the PA to the API
-              on the left — this is the actual app screen providers would use.
+              on the left - this is the actual app screen providers would use.
             </p>
             <div className="flex gap-3">
               <Link
@@ -80,7 +80,7 @@ export default function Home() {
             shorten decision timeframes, and provide specific denial reasons. The Coverage
             Requirements Discovery (CRD) and Documentation Templates and Rules (DTR) pieces are
             companion Da Vinci Burden Reduction specs that let a provider&rsquo;s EHR check PA
-            requirements and auto-populate the request at the point of ordering — this prototype
+            requirements and auto-populate the request at the point of ordering - this prototype
             wires up a simplified version of that full loop.
           </p>
         </section>

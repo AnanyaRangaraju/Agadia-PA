@@ -8,7 +8,7 @@ export async function GET() {
     resourceType: "CapabilityStatement",
     status: "active",
     date: new Date().toISOString(),
-    publisher: "Agadia Systems — Hub Services (prototype)",
+    publisher: "Agadia Systems - Hub Services (prototype)",
     kind: "instance",
     software: {
       name: "Agadia Hub Services PAS Prototype",
