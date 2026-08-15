@@ -8,28 +8,15 @@
 
 ---
 
-## Table of contents
-
-- [Overview](#overview)
-- [Architecture](#architecture)
-- [What's real vs. simplified](#whats-real-vs-simplified)
-- [Regulatory alignment: CMS-0057-F](#regulatory-alignment-cms-0057-f)
-- [Regulatory alignment: ONC § 170.315(g)(10)](#regulatory-alignment-onc--170315g10)
-- [Roadmap](#roadmap)
-
----
-
 ## Overview
-
-This prototype covers three pieces of the new specialty patient-access vertical:
 
 | # | Piece | What it does |
 |---|---|---|
-| 1 | **Prior Authorization API** | A FHIR-shaped, Da Vinci PAS-style REST API. Peer systems (EHRs, other payers, pharmacy hubs) submit a prior-authorization request and get a real-time decision back, no fax, no phone queue. |
-| 2 | **Provider App (SMART on FHIR)** | Launches with patient context, runs a Coverage Requirements Discovery (CRD) check, fills a Documentation Templates & Rules (DTR) questionnaire, and submits the request to the API above. |
-| 3 | **Patient Access API (g(10)-aligned)** | A separate SMART on FHIR OAuth2 surface covering the technical requirements of ONC § 170.315(g)(10): granular scopes, refresh tokens, token introspection/revocation, a US Core-profiled `Patient` read, and a Bulk Data `$export` for population services. |
+| 1 | **Prior Authorization API** | FHIR-shaped, Da Vinci PAS-style REST API. Peer systems submit a PA request and get a real-time decision back. |
+| 2 | **Provider App (SMART on FHIR)** | Launches with patient context, runs a CRD check, fills a DTR questionnaire, submits to the API above. |
+| 3 | **Patient Access API (g(10)-aligned)** | Separate SMART OAuth2 surface: granular scopes, refresh tokens, introspection/revocation, US Core `Patient` read, Bulk Data `$export`. |
 
-The whole thing is a single Next.js project (App Router, TypeScript, Tailwind); the API routes and the frontend deploy together as one Vercel project, one URL.
+Single Next.js project (App Router, TypeScript, Tailwind); API routes and frontend deploy together as one Vercel project.
 
 ## Architecture
 
@@ -54,56 +41,51 @@ The whole thing is a single Next.js project (App Router, TypeScript, Tailwind); 
                          └────────────────────────────┘
 ```
 
-A prior authorization submitted through the Provider App is retrievable moments later through the Patient Access API's own, separately-authorized token: the same record, reachable through two independently secured doors.
+A PA submitted through the Provider App is retrievable moments later through the Patient Access API's own, separately-authorized token: same record, two independently secured doors.
 
 ## What's real vs. simplified
 
 | Area | Real | Simplified |
 |---|---|---|
-| FHIR resources & operations | `$submit`, `$inquire`, CapabilityStatement shape all follow the real Da Vinci PAS / CDS Hooks specs. `$submit` accepts a genuine `Parameters` → `Bundle` payload. | None |
-| Peer authentication | Requests are gated by a credential (`x-agadia-peer-key` / `Authorization: Bearer`). | Shared-secret stand-in for full OAuth2 client-credentials, which a production PAS server would use. |
-| Adjudication | Every decision routes through a real rules engine; pended cases resolve through a genuine second API call. | Rules are simple (three predictable outcomes) rather than a full clinical review system. |
-| Persistence | Records persist to Redis when configured. | Falls back to in-memory storage without Redis for local development. |
-| SMART App Launch (Provider App) | Real, spec-compliant OAuth2 + PKCE against the public SMART Health IT sandbox. | "Skip to demo mode" available if the external sandbox is slow, same workflow, mock patient. |
-| Patient Access OAuth2 server | A genuine, from-scratch implementation: authorization code, PKCE, access/refresh tokens, introspection, and revocation are all actually enforced, not mocked. | Patient login auto-approves a single demo patient rather than a real identity-proofed login. |
+| FHIR resources & operations | `$submit`, `$inquire`, CapabilityStatement follow the real specs; `$submit` takes a genuine `Parameters` → `Bundle` payload. | None |
+| Peer authentication | Gated by credential (`x-agadia-peer-key` / `Authorization: Bearer`). | Shared secret, stand-in for OAuth2 client-credentials. |
+| Adjudication | Real rules engine; pended cases resolve through a second API call. | Three predictable outcomes, not a full clinical review system. |
+| Persistence | Redis when configured. | In-memory fallback for local development. |
+| SMART App Launch (Provider App) | Real OAuth2 + PKCE against the public SMART Health IT sandbox. | "Skip to demo mode" available, same workflow, mock patient. |
+| Patient Access OAuth2 server | From-scratch, fully enforced: auth code, PKCE, tokens, introspection, revocation. | Patient login auto-approves a single demo patient. |
 
 ## Regulatory alignment: CMS-0057-F
 
 | Requirement | Where it's covered |
 |---|---|
-| Real-time Prior Authorization API | `Claim/$submit`, `Claim/:id`, `Claim/:id/$resolve`, real-time or bounded (72hr urgent / 7-day standard) decisions, reflected in the adjudication logic. |
-| Specific denial reasons | Every denied decision returns a concrete reason and disposition, not a bare rejection. |
-| Coverage Requirements Discovery (CRD) & Documentation Templates and Rules (DTR) | The CDS Hooks endpoint and DTR questionnaire in the SMART app: companion Da Vinci Burden Reduction specs, not themselves mandated by the rule but expected of a SMART on FHIR PA app. |
-| Provider Access API / Payer-to-Payer API | Not built in this prototype; this build focused on the Prior Authorization workflow. See [Roadmap](#roadmap). |
+| Real-time Prior Authorization API | `Claim/$submit`, `Claim/:id`, `Claim/:id/$resolve`; real-time or bounded (72hr/7-day) decisions in the adjudication logic. |
+| Specific denial reasons | Every denial returns a concrete reason and disposition. |
+| CRD & DTR | CDS Hooks endpoint and DTR questionnaire in the SMART app. |
+| Provider Access API / Payer-to-Payer API | Not built in this prototype. See [Roadmap](#roadmap). |
 
 ## Regulatory alignment: ONC § 170.315(g)(10)
 
-Two things are true at once here:
-
-- **§ 170.315(g)(10)** is an ONC certification criterion for **EHR software** ("Standardized API for patient and population services"), the standard EHR vendors (Epic, Cerner, etc.) get certified against. A real production version of pieces #1/#2 above would target **CMS-0057-F** (Da Vinci PAS), the applicable standard for a payer prior-authorization API, not g(10).
-- Formal g(10) **certification** means passing ONC's accredited third-party testing (the Inferno test kit, via an ONC-Authorized Certification Body), a dedicated accreditation process, tracked separately from this build.
-
-With that distinction clear, the **Patient Access API** (`/patient-access`, `/api/oauth/*`, `/api/fhir/Patient`, `/api/fhir/Claim` search, `/api/fhir/$export`) is aligned with what g(10) actually checks for technically:
+The **Patient Access API** (`/patient-access`, `/api/oauth/*`, `/api/fhir/Patient`, `/api/fhir/Claim` search, `/api/fhir/$export`) is aligned with g(10)'s technical requirements, not formally certified:
 
 | g(10) requirement | Status |
 |---|---|
 | SMART App Launch discovery | ✅ Discovery document published |
-| Authorization code + PKCE, granular scopes | ✅ S256 PKCE; scopes like `patient/Patient.read`, `patient/Claim.read` |
+| Authorization code + PKCE, granular scopes | ✅ S256 PKCE; `patient/Patient.read`, `patient/Claim.read` |
 | US Core-profiled `Patient` resource | ✅ Required identifier/name/gender/birthDate present |
-| Refresh tokens (≥ 3 months) | ✅ 90-day validity, with rotation on use |
+| Refresh tokens (≥ 3 months) | ✅ 90-day validity, rotation on use |
 | Token introspection (RFC 7662) | ✅ Implemented |
 | Token revocation within 1 hour (RFC 7009) | ✅ Effective immediately |
-| SMART Backend Services + Bulk Data `$export` | ✅ `client_credentials` grant, async export job, NDJSON output |
-| Formal ONC certification | Planned follow-on: accredited third-party testing via Inferno |
-| Full US Core resource catalog | Scoped to `Patient` and `Claim` for this prototype; Condition, MedicationRequest, Observation, etc. are natural next additions |
-| Identity-proofed patient login | Single auto-approved demo patient for this prototype; real authentication is a next step |
-| Bulk Data filtering (`_type`, `_since`) | Fixed two-file export for this prototype; filtering and larger exports are a next step |
+| SMART Backend Services + Bulk Data `$export` | ✅ `client_credentials` grant, async export, NDJSON output |
+| Formal ONC certification | Planned follow-on: Inferno test kit |
+| Full US Core resource catalog | Scoped to `Patient` and `Claim`; more resources are a next step |
+| Identity-proofed patient login | Single auto-approved demo patient for now |
+| Bulk Data filtering (`_type`, `_since`) | Fixed two-file export for now |
 
 ## Roadmap
 
-- Replace the shared-secret peer key with real OAuth2 client-credentials (short-lived JWTs per registered peer system).
-- Move from Redis to a full relational database (Postgres via Neon or Vercel Postgres) once the data model outgrows key-value lookups.
-- Expand `$submit` Bundle handling to cover Coverage, Practitioner, and supporting Observation/DocumentReference resources per the full PAS profile.
-- Register a real client with an EHR sandbox (Epic/Cerner) for an actual EHR-launched flow.
-- Build the Provider Access and Payer-to-Payer APIs, the other two CMS-0057-F-mandated pieces, following the pattern established here.
-- Pursue formal § 170.315(g)(10) certification once confirmed as the right target: run the [Inferno g(10) test kit](https://fhir.healthit.gov/test-kits/onc-certification-g10/) against a hardened Patient Access API, expand US Core coverage beyond Patient/Claim, add real identity-proofed authentication, and go through an ONC-Authorized Certification Body.
+- Real OAuth2 client-credentials per peer system, replacing the shared peer key.
+- Full relational database (Postgres) once the data model outgrows key-value lookups.
+- Expand `$submit` Bundle handling to the full PAS resource profile.
+- Register a real client with an EHR sandbox (Epic/Cerner).
+- Build the Provider Access and Payer-to-Payer APIs.
+- Pursue formal § 170.315(g)(10) certification via the Inferno test kit and an ONC-Authorized Certification Body.
