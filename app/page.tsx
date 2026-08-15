@@ -2,24 +2,26 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-[#F7F9FC] text-[#26364D] p-6 md:p-10">
-      <div className="max-w-3xl mx-auto space-y-8">
-        <header className="space-y-2">
-          <p className="flex items-center gap-2 text-sm uppercase tracking-wide text-[#26364D] font-bold">
+    <main className="min-h-screen bg-[#F7F9FC] text-[#26364D]">
+      <div className="bg-[#3B4D69] text-white px-6 md:px-10 py-6">
+        <div className="max-w-3xl mx-auto space-y-2">
+          <p className="flex items-center gap-2 text-sm uppercase tracking-wide text-[#F8C92B] font-bold">
             <span className="inline-block w-4 h-[3px] bg-[#F8C92B]" />
             Prototype - Agadia Hub Services
           </p>
-          <h1 className="text-3xl font-bold text-[#26364D]">
+          <h1 className="text-2xl md:text-3xl font-bold text-white">
             Real-Time Prior Authorization: FHIR API + SMART on FHIR App
           </h1>
-          <p className="text-[#5B6B84]">
+          <p className="text-[#C6D0DE] text-sm md:text-base max-w-2xl">
             A working end-to-end demo of the two CMS-0057-F-aligned pieces of the new
             specialty patient-access vertical: a Da Vinci PAS-style Prior Authorization
             API, and a SMART on FHIR app providers can launch to check requirements and
             submit a request against it in real time.
           </p>
-        </header>
+        </div>
+      </div>
 
+      <div className="max-w-3xl mx-auto space-y-8 p-6 md:p-10">
         <section className="grid md:grid-cols-2 gap-4">
           <div className="bg-white border border-[#E1E7EF] shadow-sm rounded-xl p-5 space-y-3">
             <h2 className="font-semibold text-[#26364D]">1. Prior Authorization API (Da Vinci PAS-style)</h2>
