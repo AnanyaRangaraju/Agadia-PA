@@ -21,43 +21,53 @@ export default function Home() {
 
         <section className="grid md:grid-cols-2 gap-4">
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-            <h2 className="font-semibold">1. Provider App (SMART on FHIR)</h2>
-            <p className="text-sm text-slate-400">
-              Launches with patient context, runs a Coverage Requirements Discovery (CRD)
-              check, fills out a DTR-style questionnaire, and submits the PA to the API below.
-            </p>
-            <div className="flex gap-3">
-              <Link
-                href="/launch"
-                className="bg-emerald-600 hover:bg-emerald-500 transition rounded-lg px-4 py-2 text-sm font-semibold"
-              >
-                Launch via SMART sandbox
-              </Link>
-              <Link
-                href="/dashboard"
-                className="bg-slate-800 hover:bg-slate-700 transition rounded-lg px-4 py-2 text-sm font-semibold"
-              >
-                Skip to demo mode
-              </Link>
-            </div>
-            <p className="text-xs text-slate-500">
-              &ldquo;Demo mode&rdquo; uses a mock patient so the workflow works even without a live
-              SMART login — useful if the sandbox is unreachable mid-demo.
-            </p>
-          </div>
-
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-            <h2 className="font-semibold">2. Prior Authorization API (Da Vinci PAS-style)</h2>
+            <h2 className="font-semibold">1. Prior Authorization API (Da Vinci PAS-style)</h2>
             <p className="text-sm text-slate-400">
               A FHIR-shaped REST API implementing the core PAS operations peer systems
-              (EHRs, other payers, pharmacy hubs) would call.
+              (EHRs, other payers, pharmacy hubs) would call. Requires a peer credential —
+              see the API reference in the README.
             </p>
             <ul className="text-xs font-mono space-y-1 text-slate-400">
               <li>GET /api/fhir/metadata</li>
               <li>POST /api/fhir/Claim/$submit</li>
               <li>GET /api/fhir/Claim/:id</li>
+              <li>POST /api/fhir/Claim/:id/$resolve</li>
               <li>POST /api/cds-services/order-select</li>
             </ul>
+            <Link
+              href="/api/fhir/metadata"
+              className="inline-block bg-slate-800 hover:bg-slate-700 transition rounded-lg px-4 py-2 text-sm font-semibold"
+            >
+              View live CapabilityStatement
+            </Link>
+          </div>
+
+          <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+            <h2 className="font-semibold">2. Provider App (SMART on FHIR)</h2>
+            <p className="text-sm text-slate-400">
+              Launches with patient context, runs a Coverage Requirements Discovery (CRD)
+              check, fills out a DTR-style questionnaire, and submits the PA to the API
+              on the left — this is the actual app screen providers would use.
+            </p>
+            <div className="flex gap-3">
+              <Link
+                href="/dashboard"
+                className="bg-emerald-600 hover:bg-emerald-500 transition rounded-lg px-4 py-2 text-sm font-semibold"
+              >
+                Open the Provider App
+              </Link>
+              <Link
+                href="/launch"
+                className="bg-slate-800 hover:bg-slate-700 transition rounded-lg px-4 py-2 text-sm font-semibold"
+              >
+                Launch via SMART sandbox
+              </Link>
+            </div>
+            <p className="text-xs text-slate-500">
+              &ldquo;Open the Provider App&rdquo; goes straight to the working app with a demo
+              patient. &ldquo;Launch via SMART sandbox&rdquo; runs the real SMART on FHIR
+              OAuth2 launch flow against a public FHIR sandbox first, then lands on the same app.
+            </p>
           </div>
         </section>
 
